@@ -13,6 +13,7 @@ import '../../data/models/lugar_detalhe.dart';
 import '../../tema.dart';
 import '../cores_categoria.dart';
 import '../widgets/avaliacao_estrelas.dart';
+import '../widgets/placez_chip.dart';
 import '../widgets/placez_componentes.dart';
 import 'login.dart';
 
@@ -327,37 +328,32 @@ class _TelaDetalheLugarState extends State<TelaDetalheLugar> {
             spacing: PlacezTokens.espSm,
             runSpacing: PlacezTokens.espSm,
             children: [
-              _chip(
-                theme,
-                Icons.category_outlined,
-                lugar.categoria ?? 'Lugar',
+              PlacezChip(
+                icone: Icons.category_outlined,
+                texto: lugar.categoria ?? 'Lugar',
                 paleta: paletaLugar,
               ),
-              _chip(
-                theme,
-                Icons.location_city_outlined,
-                lugar.cidade ?? '',
+              PlacezChip(
+                icone: Icons.location_city_outlined,
+                texto: lugar.cidade ?? '',
                 paleta: theme.colorScheme.acentoTeal,
               ),
               if (lugar.faixaPreco != null)
-                _chip(
-                  theme,
-                  Icons.payments_outlined,
-                  lugar.faixaPreco!,
+                PlacezChip(
+                  icone: Icons.payments_outlined,
+                  texto: lugar.faixaPreco!,
                   paleta: theme.colorScheme.acentoAmbar,
                 ),
               for (final comida in lugar.tiposComida)
-                _chip(
-                  theme,
-                  Icons.restaurant_outlined,
-                  comida,
+                PlacezChip(
+                  icone: Icons.restaurant_outlined,
+                  texto: comida,
                   paleta: theme.colorScheme.acentoRoxo,
                 ),
               for (final restricao in lugar.restricoes)
-                _chip(
-                  theme,
-                  Icons.eco_outlined,
-                  restricao,
+                PlacezChip(
+                  icone: Icons.eco_outlined,
+                  texto: restricao,
                   paleta: theme.colorScheme.acentoTeal,
                 ),
             ],
@@ -588,38 +584,6 @@ class _TelaDetalheLugarState extends State<TelaDetalheLugar> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _chip(
-    ThemeData theme,
-    IconData icone,
-    String texto, {
-    PaletaStatus? paleta,
-  }) {
-    if (texto.trim().isEmpty) return const SizedBox.shrink();
-    final frente = paleta?.frente ?? theme.colorScheme.onSurfaceVariant;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: paleta?.fundo ?? theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(999),
-        border: paleta == null ? null : Border.all(color: paleta.borda),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icone, size: 14, color: frente),
-          const SizedBox(width: 4),
-          Text(
-            texto,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: frente,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ),
     );
   }

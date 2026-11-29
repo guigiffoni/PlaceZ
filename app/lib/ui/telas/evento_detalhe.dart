@@ -13,6 +13,7 @@ import '../../data/models/evento.dart';
 import '../../data/models/local.dart';
 import '../../tema.dart';
 import '../widgets/avatar_usuario.dart';
+import '../widgets/contagem_presenca.dart';
 import '../widgets/formulario_combinacao.dart';
 import '../widgets/imagem_evento.dart';
 import '../widgets/placez_componentes.dart';
@@ -581,7 +582,7 @@ class _TelaDetalheEventoState extends State<TelaDetalheEvento> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  _contagem(evento, theme),
+                  ContagemPresenca(evento: evento),
                   if (!evento.cancelado) ...[
                     const SizedBox(height: 12),
                     if (!evento.confirmado)
@@ -739,78 +740,6 @@ class _TelaDetalheEventoState extends State<TelaDetalheEvento> {
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _contagem(Evento evento, ThemeData theme) {
-    return Row(
-      children: [
-        _contagemItem(
-          theme,
-          Icons.check_circle_outline,
-          'Vou',
-          evento.contagem.vou,
-          paleta: theme.colorScheme.sucesso,
-        ),
-        const SizedBox(width: 8),
-        _contagemItem(
-          theme,
-          Icons.help_outline,
-          'Talvez',
-          evento.contagem.talvez,
-          paleta: theme.colorScheme.alerta,
-        ),
-        const SizedBox(width: 8),
-        _contagemItem(
-          theme,
-          Icons.hourglass_empty,
-          'Sem resposta',
-          evento.contagem.semResposta,
-        ),
-      ],
-    );
-  }
-
-  Widget _contagemItem(
-    ThemeData theme,
-    IconData icone,
-    String rotulo,
-    int valor, {
-    PaletaStatus? paleta,
-  }) {
-    final fundo = paleta?.fundo ?? theme.colorScheme.surfaceContainerLow;
-    final frente = paleta?.frente ?? theme.colorScheme.onSurfaceVariant;
-    final borda = paleta?.borda ?? theme.colorScheme.bordaSutil;
-
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: fundo,
-          borderRadius: PlacezTokens.bordaMd,
-          border: Border.all(color: borda),
-        ),
-        child: Column(
-          children: [
-            Icon(icone, size: 20, color: frente),
-            const SizedBox(height: 4),
-            Text(
-              '$valor',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: paleta?.frente,
-              ),
-            ),
-            Text(
-              rotulo,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: paleta?.frente,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

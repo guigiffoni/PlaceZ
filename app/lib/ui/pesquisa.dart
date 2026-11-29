@@ -10,6 +10,7 @@ import 'cores_categoria.dart';
 import 'telas/localizacao_aproximada.dart';
 import 'telas/lugar_detalhe.dart';
 import 'widgets/avaliacao_estrelas.dart';
+import 'widgets/barra_filtros_catalogo.dart';
 import 'widgets/campo_busca.dart';
 import 'widgets/placez_componentes.dart';
 
@@ -31,11 +32,6 @@ class TelaPesquisa extends StatefulWidget {
 
 class _TelaPesquisaState extends State<TelaPesquisa> {
   final _controller = TextEditingController();
-  final _filtrosScroll = ScrollController();
-  final _chipTipoKey = GlobalKey();
-  final _chipComidaKey = GlobalKey();
-  final _chipPrecoKey = GlobalKey();
-  final _chipRestricaoKey = GlobalKey();
   LocationsRepository? _repositorio;
   late Future<List<Local>> _futuro;
   String _termoBusca = '';
@@ -75,13 +71,6 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
     'Sem lactose',
   ];
 
-  static const List<(int, String)> _faixasPreco = [
-    (0, 'Grátis'),
-    (1, 'Até R\$ 30'),
-    (2, 'R\$ 30–80'),
-    (3, 'Acima de R\$ 80'),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -117,7 +106,6 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
   void dispose() {
     _controller.removeListener(_onBusca);
     _controller.dispose();
-    _filtrosScroll.dispose();
     super.dispose();
   }
 
@@ -202,7 +190,6 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
     if (escolha == null || !mounted) return;
     setState(() => _categoria = escolha.valor);
     _carregarCatalogo(notificar: true);
-    _destacar(_chipTipoKey);
   }
 
   Future<void> _escolherComida() async {
@@ -215,20 +202,18 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
     if (escolha == null || !mounted) return;
     setState(() => _comida = escolha.valor);
     _carregarCatalogo(notificar: true);
-    _destacar(_chipComidaKey);
   }
 
   Future<void> _escolherPreco() async {
     final escolha = await _abrirFiltro<int>(
       titulo: 'Faixa de preço',
       descricao: 'O filtro usa o teto da faixa de preço de cada lugar.',
-      opcoes: _faixasPreco,
+      opcoes: faixasPrecoCatalogo,
       selecionado: _preco,
     );
     if (escolha == null || !mounted) return;
     setState(() => _preco = escolha.valor);
     _carregarCatalogo(notificar: true);
-    _destacar(_chipPrecoKey);
   }
 
   Future<void> _escolherRestricao() async {
@@ -241,20 +226,6 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
     if (escolha == null || !mounted) return;
     setState(() => _restricao = escolha.valor);
     _carregarCatalogo(notificar: true);
-    _destacar(_chipRestricaoKey);
-  }
-
-  void _destacar(GlobalKey chave) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final contexto = chave.currentContext;
-      if (contexto == null) return;
-      Scrollable.ensureVisible(
-        contexto,
-        alignment: 0.5,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
-    });
   }
 
   void _limparFiltros() {
@@ -265,119 +236,10 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
       _restricao = null;
     });
     _carregarCatalogo(notificar: true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_filtrosScroll.hasClients) return;
-      _filtrosScroll.animateTo(
-        0,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
-  Widget _barraFiltros(ThemeData theme) {
-    return SizedBox(
-      height: 46,
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _filtrosScroll,
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(left: 16, right: 8),
-              child: Row(
-                children: [
-                  _chipFiltro(
-                    theme,
-                    chave: _chipTipoKey,
-                    rotulo: _categoria ?? 'Tipo',
-                    icone: Icons.category_outlined,
-                    ativo: _categoria != null,
-                    onTap: _escolherCategoria,
-                  ),
-                  _chipFiltro(
-                    theme,
-                    chave: _chipComidaKey,
-                    rotulo: _comida ?? 'Comida',
-                    icone: Icons.restaurant_outlined,
-                    ativo: _comida != null,
-                    onTap: _escolherComida,
-                  ),
-                  _chipFiltro(
-                    theme,
-                    chave: _chipPrecoKey,
-                    rotulo: _rotuloPreco ?? 'Preço',
-                    icone: Icons.payments_outlined,
-                    ativo: _preco != null,
-                    onTap: _escolherPreco,
-                  ),
-                  _chipFiltro(
-                    theme,
-                    chave: _chipRestricaoKey,
-                    rotulo: _restricao ?? 'Restrições',
-                    icone: Icons.eco_outlined,
-                    ativo: _restricao != null,
-                    onTap: _escolherRestricao,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_temFiltro)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                onPressed: _limparFiltros,
-                child: const Text('Limpar'),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  String? get _rotuloPreco {
-    for (final (valor, rotulo) in _faixasPreco) {
-      if (valor == _preco) return rotulo;
-    }
-    return null;
-  }
-
-  Widget _chipFiltro(
-    ThemeData theme, {
-    required GlobalKey chave,
-    required String rotulo,
-    required IconData icone,
-    required bool ativo,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      key: chave,
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        selected: ativo,
-        showCheckmark: false,
-        avatar: Icon(
-          icone,
-          size: 16,
-          color: ativo
-              ? theme.colorScheme.onPrimaryContainer
-              : theme.colorScheme.onSurfaceVariant,
-        ),
-        label: Text(rotulo),
-        onSelected: (_) => onTap(),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Column(
       children: [
         if (widget.modoSelecao)
@@ -403,7 +265,17 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
         if (widget.authController.autenticado)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: _barraFiltros(theme),
+            child: BarraFiltrosCatalogo(
+              categoria: _categoria,
+              comida: _comida,
+              preco: _preco,
+              restricao: _restricao,
+              onTipo: _escolherCategoria,
+              onComida: _escolherComida,
+              onPreco: _escolherPreco,
+              onRestricao: _escolherRestricao,
+              onLimpar: _limparFiltros,
+            ),
           ),
         Expanded(
           child: FutureBuilder<List<Local>>(
