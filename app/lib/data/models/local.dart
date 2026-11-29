@@ -121,7 +121,7 @@ class Local {
     );
   }
 
-  /// Local vindo da API de eventos ou do catálogo mock (camelCase).
+  /// Local vindo da API de eventos ou do catálogo (camelCase).
   factory Local.fromJson(Map<String, dynamic> json) {
     return Local(
       id: _comoInt(json['id']),

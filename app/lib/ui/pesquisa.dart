@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/auth/auth_controller.dart';
-import '../core/events/local_catalog.dart';
 import '../core/formato.dart';
 import '../core/locations/fotos_lugar.dart';
 import '../core/locations/locations_repository.dart';
@@ -9,6 +8,7 @@ import '../data/models/local.dart';
 import '../tema.dart';
 import 'cores_categoria.dart';
 import 'telas/localizacao_aproximada.dart';
+import 'telas/login.dart';
 import 'telas/lugar_detalhe.dart';
 import 'widgets/avaliacao_estrelas.dart';
 import 'widgets/barra_filtros_catalogo.dart';
@@ -94,7 +94,7 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
       );
     } else {
       _repositorio = null;
-      _futuro = LocalCatalog.carregar();
+      _futuro = Future.value(const <Local>[]);
     }
     if (notificar && mounted) setState(() {});
   }
@@ -239,8 +239,26 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
     _carregarCatalogo(notificar: true);
   }
 
+  Future<void> _entrar() async {
+    final autenticou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => TelaLogin(
+          authController: widget.authController,
+          motivo: 'Entre para buscar no catálogo de lugares.',
+        ),
+      ),
+    );
+    if (autenticou == true && mounted) {
+      _carregarCatalogo(notificar: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!widget.authController.autenticado) {
+      return _SemSessao(onEntrar: _entrar);
+    }
+
     return Column(
       children: [
         if (widget.modoSelecao)
@@ -607,6 +625,44 @@ class LugarPesquisa extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SemSessao extends StatelessWidget {
+  final VoidCallback onEntrar;
+
+  const _SemSessao({required this.onEntrar});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(PlacezTokens.espXl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              size: 40,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: PlacezTokens.espMd),
+            Text(
+              'Entre para buscar no catálogo de lugares.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: PlacezTokens.espLg),
+            FilledButton.icon(
+              onPressed: onEntrar,
+              icon: const Icon(Icons.login),
+              label: const Text('Entrar'),
+            ),
+          ],
         ),
       ),
     );

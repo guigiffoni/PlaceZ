@@ -454,7 +454,7 @@ Regras:
 - `rascunho: true` cria o evento com `status = RASCUNHO` e sem datas. O
   rascunho não aparece no calendário; a data é definida pela combinação de
   dias (Fase 5).
-- `local` é um snapshot do catálogo mock ou do mapa/Nominatim. O backend cria
+- `local` é um snapshot do catálogo ou do mapa/Nominatim. O backend cria
   o registro em `local` e associa ao evento.
 - `privado` é `true` por padrão; `permitirMembrosConvidar` é `false`.
 - O criador entra como convidado `CRIADOR`/`VOU`.
@@ -1109,24 +1109,3 @@ membro, o grupo e a conversa são removidos. Resposta `204`.
 
 - `PUT /me/fcm-token` `{ "token": "..." }` — registra o token do dispositivo.
 - `DELETE /me/fcm-token` — remove o token no logout.
-
-## Mock do app
-
-Com `api_mode = mock`, o Flutter usa um backend mock stateful em memória e
-persistido em `SharedPreferences`, cobrindo autenticação, amigos, eventos,
-calendário, combinação de dias, conversas 1:1, chat de evento e grupos (Fases
-1–7 + P1 de grupos).
-As rotas ainda não implementadas no mock continuam caindo em
-`assets/mock/api_responses.json`, cujas chaves usam o formato
-`"MÉTODO /caminho"`.
-
-Contas semeadas no mock (senha `123456`):
-
-| Username | Nome |
-|---|---|
-| `mock` | Usuário Mock |
-| `ana` | Ana Souza |
-| `bruno` | Bruno Lima |
-
-Também é possível criar novas contas pelo próprio app; o mock persiste os
-usuários, amizades e bloqueios entre execuções.

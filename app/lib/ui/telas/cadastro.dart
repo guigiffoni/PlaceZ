@@ -306,14 +306,14 @@ class TelaCadastroEventoState extends State<TelaCadastroEvento> {
           widget.onBuscarNoCatalogo!();
           break;
         }
-        final localCatalogo = await Navigator.of(context).push<Local>(
+        final localSelecionado = await Navigator.of(context).push<Local>(
           MaterialPageRoute(
             builder: (context) =>
                 TelaSelecaoLocal(authController: widget.eventsController.auth),
           ),
         );
-        if (localCatalogo != null && mounted) {
-          _definirLocal(localCatalogo);
+        if (localSelecionado != null && mounted) {
+          _definirLocal(localSelecionado);
         }
         break;
       case 'mapa':

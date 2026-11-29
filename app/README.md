@@ -17,8 +17,6 @@ flutter build apk --release \
   --dart-define=API_BASE_URL=http://IP_DA_VPS:3000/api/v1
 ```
 
-O modo mock pode ser alternado em **Configurações → Conexão com a API**.
-
 ## Notificações
 
 A Fase 8 está em modo no-op: `lib/core/notificacoes/notificacao_service.dart`
