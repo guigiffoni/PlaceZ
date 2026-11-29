@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ usa a SplashScreen API do sistema. O ícone é o do app
+         e o fundo acompanha o tema; a logo horizontal aparece na abertura
+         desenhada pelo Flutter. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">?android:colorBackground</item>
+        <item name="android:windowBackground">?android:colorBackground</item>
+    </style>
+</resources>

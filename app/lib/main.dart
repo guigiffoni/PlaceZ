@@ -15,6 +15,7 @@ import 'ui/telas/cadastro.dart';
 import 'ui/chat.dart';
 import 'ui/sobre.dart';
 import 'ui/contatos.dart';
+import 'ui/widgets/abertura.dart';
 
 import 'tema_controller.dart';
 import 'ui/telas/configuracoes.dart';
@@ -24,26 +25,37 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('pt_BR');
 
-  // Carrega a sessão antes do primeiro frame para que o app já abra no
-  // calendário sabendo se há usuário autenticado.
+  // Carrega a sessão e o tema antes do primeiro frame para que o app já abra
+  // no calendário sabendo se há usuário autenticado e com as cores corretas.
   final authController = AuthController();
   await authController.inicializar();
+
+  final temaController = TemaController();
+  await temaController.carregaPreferencias();
 
   // Fase 8 em modo no-op. A factory pode ser trocada por uma implementação
   // FCM sem alterar as telas.
   final notificacoes = criarNotificacaoService();
   await notificacoes.inicializar();
 
-  runApp(MainApp(authController: authController, notificacoes: notificacoes));
+  runApp(
+    MainApp(
+      authController: authController,
+      temaController: temaController,
+      notificacoes: notificacoes,
+    ),
+  );
 }
 
 class MainApp extends StatefulWidget {
   final AuthController authController;
+  final TemaController temaController;
   final NotificacaoService notificacoes;
 
   const MainApp({
     super.key,
     required this.authController,
+    required this.temaController,
     required this.notificacoes,
   });
 
@@ -52,14 +64,12 @@ class MainApp extends StatefulWidget {
 }
 
 class _MainAppState extends State<MainApp> {
-  final TemaController _temaController = TemaController();
+  TemaController get _temaController => widget.temaController;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
-
-    _temaController.carregaPreferencias();
     widget.authController.addListener(_aoMudarAutenticacao);
   }
 
@@ -106,9 +116,11 @@ class _MainAppState extends State<MainApp> {
             seed: _temaController.seedCor,
             brightness: Brightness.dark,
           ),
-          home: BarraNavegacao(
-            temaController: _temaController,
-            authController: widget.authController,
+          home: AberturaPlacez(
+            child: BarraNavegacao(
+              temaController: _temaController,
+              authController: widget.authController,
+            ),
           ),
         );
       },
