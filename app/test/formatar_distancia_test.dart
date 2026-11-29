@@ -1,4 +1,4 @@
-import 'package:app/core/events/local_catalog.dart';
+import 'package:app/core/formato.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

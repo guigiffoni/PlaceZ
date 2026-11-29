@@ -16,6 +16,7 @@ class ApiClient {
   final http.Client _httpClient;
   final Future<String?> Function()? tokenProvider;
   final Future<void> Function()? onUnauthorized;
+  final bool compartilhado;
 
   Map<String, dynamic>? _mockCache;
 
@@ -25,6 +26,7 @@ class ApiClient {
     http.Client? httpClient,
     this.tokenProvider,
     this.onUnauthorized,
+    this.compartilhado = false,
   }) : baseUrl = baseUrl ?? ApiConfig.baseUrl,
        _httpClient = httpClient ?? http.Client();
 
@@ -32,6 +34,7 @@ class ApiClient {
     String? baseUrl,
     Future<String?> Function()? tokenProvider,
     Future<void> Function()? onUnauthorized,
+    bool compartilhado = false,
   }) async {
     final modo = await ApiPreferences.carregaModo();
     return ApiClient(
@@ -39,6 +42,7 @@ class ApiClient {
       baseUrl: baseUrl,
       tokenProvider: tokenProvider,
       onUnauthorized: onUnauthorized,
+      compartilhado: compartilhado,
     );
   }
 
@@ -299,6 +303,12 @@ class ApiClient {
   }
 
   void close() {
+    if (compartilhado) return;
+    _httpClient.close();
+  }
+
+  /// Fecha o cliente mesmo quando ele é compartilhado (troca de modo/descarte).
+  void descartar() {
     _httpClient.close();
   }
 }

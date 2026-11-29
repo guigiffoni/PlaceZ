@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/chat/chat_repository.dart';
 import '../../core/events/events_controller.dart';
-import '../../core/events/local_catalog.dart';
+import '../../core/formato.dart';
 import '../../core/friends/friends_repository.dart';
 import '../../core/network/api_exception.dart';
 import '../../data/models/amizade.dart';

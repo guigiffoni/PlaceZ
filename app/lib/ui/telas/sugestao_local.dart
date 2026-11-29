@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/auth/auth_controller.dart';
-import '../../core/events/local_catalog.dart';
+import '../../core/formato.dart';
 import '../../core/locations/locations_repository.dart';
 import '../../core/network/api_exception.dart';
 import '../../data/models/amizade.dart';

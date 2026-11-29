@@ -6,6 +6,7 @@ import '../../data/models/evento_resumo.dart';
 import '../../data/models/local.dart';
 import '../../data/models/ranking_pessoa.dart';
 import '../network/api_client.dart';
+import '../network/cliente_compartilhado.dart';
 import '../network/api_exception.dart';
 
 /// Dados editáveis de um evento enviados à API.
@@ -84,14 +85,14 @@ class EnqueteEntrada {
   };
 }
 
-class EventsRepository {
+class EventsRepository with ClienteCompartilhado {
   final Future<String?> Function()? tokenProvider;
   final Future<void> Function()? onUnauthorized;
 
   EventsRepository({this.tokenProvider, this.onUnauthorized});
 
   Future<ApiClient> _criarCliente() {
-    return ApiClient.create(
+    return criarClienteCompartilhado(
       tokenProvider: tokenProvider,
       onUnauthorized: onUnauthorized,
     );

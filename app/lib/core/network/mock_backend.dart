@@ -3,6 +3,9 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Legado de demonstração: backend mock stateful usado apenas quando o modo
+/// mock está ativo. Não evolua este arquivo; a API real é a fonte de verdade.
+///
 /// Resposta produzida pelo backend mock stateful.
 class MockResponse {
   final int status;

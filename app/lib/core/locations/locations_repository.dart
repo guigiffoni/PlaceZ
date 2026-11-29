@@ -2,16 +2,17 @@ import '../../data/models/local.dart';
 import '../../data/models/localizacao.dart';
 import '../../data/models/lugar_detalhe.dart';
 import '../network/api_client.dart';
+import '../network/cliente_compartilhado.dart';
 import '../network/api_exception.dart';
 
-class LocationsRepository {
+class LocationsRepository with ClienteCompartilhado {
   final Future<String?> Function()? tokenProvider;
   final Future<void> Function()? onUnauthorized;
 
   LocationsRepository({this.tokenProvider, this.onUnauthorized});
 
   Future<ApiClient> _criarCliente() {
-    return ApiClient.create(
+    return criarClienteCompartilhado(
       tokenProvider: tokenProvider,
       onUnauthorized: onUnauthorized,
     );

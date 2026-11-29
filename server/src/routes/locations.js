@@ -281,12 +281,38 @@ router.get('/locais/catalogo', async (req, res) => {
     }
   }
 
-  const filtro = termo
-    ? `WHERE LOWER(l.nome) LIKE :termo
+  const condicoes = [];
+  const binds = {};
+  if (termo) {
+    condicoes.push(`(LOWER(l.nome) LIKE :termo
           OR LOWER(COALESCE(l.endereco, '')) LIKE :termo
           OR LOWER(COALESCE(l.categoria, '')) LIKE :termo
-          OR LOWER(l.cidade) LIKE :termo`
-    : '';
+          OR LOWER(l.cidade) LIKE :termo)`);
+    binds.termo = `%${termo}%`;
+  }
+  if (categoria) {
+    condicoes.push('LOWER(l.categoria) = :categoria');
+    binds.categoria = categoria;
+  }
+  if (comida) {
+    condicoes.push(
+      `INSTR(
+         ',' || REPLACE(LOWER(l.tipos_comida), ' ', '') || ',',
+         ',' || REPLACE(:comida, ' ', '') || ','
+       ) > 0`,
+    );
+    binds.comida = comida;
+  }
+  if (restricao) {
+    condicoes.push(
+      `INSTR(
+         ',' || REPLACE(LOWER(l.restricoes), ' ', '') || ',',
+         ',' || REPLACE(:restricao, ' ', '') || ','
+       ) > 0`,
+    );
+    binds.restricao = restricao;
+  }
+  const filtro = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
 
   try {
     const resposta = await db.comConexao(async (conexao) => {
@@ -308,26 +334,15 @@ router.get('/locais/catalogo', async (req, res) => {
            ${filtro}
           ORDER BY l.nome
           FETCH FIRST 100 ROWS ONLY`,
-        termo ? { termo: `%${termo}%` } : {},
+        binds,
       );
 
       let locais = (resultado.rows || []).map((linha) =>
         catalogoDaLinha(linha, coordenadas),
       );
 
-      if (categoria) {
-        locais = locais.filter(
-          (local) => textoNormalizado(local.categoria) === categoria,
-        );
-      }
-      if (comida) {
-        locais = locais.filter((local) => combinaTag(local.tiposComida, comida));
-      }
-      if (restricao) {
-        locais = locais.filter((local) =>
-          combinaTag(local.restricoes, restricao),
-        );
-      }
+      // O preço continua derivado de faixa_preco no app/servidor; filtros de
+      // categoria, comida e restrição já foram aplicados no SQL.
       if (preco !== null) {
         locais = locais.filter((local) => local.nivelPreco === preco);
       }

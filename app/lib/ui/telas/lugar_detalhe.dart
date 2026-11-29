@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/auth/auth_controller.dart';
 import '../../core/events/events_repository.dart';
-import '../../core/events/local_catalog.dart' show formatarDistancia;
+import '../../core/formato.dart';
 import '../../core/locations/fotos_lugar.dart';
 import '../../core/locations/locations_repository.dart';
 import '../../core/network/api_exception.dart';
