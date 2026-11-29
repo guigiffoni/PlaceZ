@@ -346,6 +346,20 @@ class _TelaDetalheLugarState extends State<TelaDetalheLugar> {
                   lugar.faixaPreco!,
                   paleta: theme.colorScheme.acentoAmbar,
                 ),
+              for (final comida in lugar.tiposComida)
+                _chip(
+                  theme,
+                  Icons.restaurant_outlined,
+                  comida,
+                  paleta: theme.colorScheme.acentoRoxo,
+                ),
+              for (final restricao in lugar.restricoes)
+                _chip(
+                  theme,
+                  Icons.eco_outlined,
+                  restricao,
+                  paleta: theme.colorScheme.acentoTeal,
+                ),
             ],
           ),
           const SizedBox(height: PlacezTokens.espMd),

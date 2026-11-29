@@ -63,12 +63,30 @@ class LocationsRepository {
     }
   }
 
-  Future<List<Local>> listarCatalogo({String? termo}) async {
+  Future<List<Local>> listarCatalogo({
+    String? termo,
+    String? categoria,
+    String? comida,
+    int? preco,
+    String? restricao,
+  }) async {
     final client = await _criarCliente();
     try {
       final query = <String, String>{};
       if (termo != null && termo.trim().isNotEmpty) {
         query['q'] = termo.trim();
+      }
+      if (categoria != null && categoria.trim().isNotEmpty) {
+        query['categoria'] = categoria.trim();
+      }
+      if (comida != null && comida.trim().isNotEmpty) {
+        query['comida'] = comida.trim();
+      }
+      if (preco != null) {
+        query['preco'] = preco.toString();
+      }
+      if (restricao != null && restricao.trim().isNotEmpty) {
+        query['restricao'] = restricao.trim();
       }
       final resposta = await client.get(
         '/locais/catalogo',

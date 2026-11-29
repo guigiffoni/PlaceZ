@@ -1,0 +1,739 @@
+\documentclass[11pt,a4paper]{article}
+
+% Pacotes mínimos, coerentes com a proposta utilitarista do documento.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{geometry}
+\geometry{top=3cm,bottom=2cm,left=3cm,right=2cm}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+
+\hypersetup{
+  hidelinks,
+  pdftitle={PlaceZ -- Documentação do Sistema},
+  pdfauthor={Guilherme Amaral Giffoni; Pedro Henrique Ferreira; Rodrigo Fernandes Moraes},
+  pdfsubject={Documentação do sistema PlaceZ}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{2em}
+
+\lstdefinelanguage{SQL}{
+  keywords={CREATE,TABLE,ALTER,CONSTRAINT,PRIMARY,KEY,FOREIGN,REFERENCES,
+            NOT,NULL,DEFAULT,CHECK,UNIQUE,INDEX,ON,DELETE,CASCADE,SET,
+            GENERATED,BY,AS,IDENTITY,SELECT,FROM,WHERE,AND,OR,IN,JOIN,
+            LEFT,ORDER,BY,GROUP,INSERT,INTO,VALUES,UPDATE,COMMIT},
+  sensitive=false,
+  comment=[l]{--},
+  morestring=[b]'
+}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  numbers=none,
+  tabsize=2,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate=%
+    {á}{{\'a}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ã}{{\~a}}1
+    {Á}{{\'A}}1 {À}{{\`A}}1 {Â}{{\^A}}1 {Ã}{{\~A}}1
+    {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1
+    {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1
+    {í}{{\'i}}1 {ì}{{\`i}}1 {î}{{\^i}}1
+    {Í}{{\'I}}1 {Ì}{{\`I}}1 {Î}{{\^I}}1
+    {ó}{{\'o}}1 {ò}{{\`o}}1 {ô}{{\^o}}1 {õ}{{\~o}}1
+    {Ó}{{\'O}}1 {Ò}{{\`O}}1 {Ô}{{\^O}}1 {Õ}{{\~O}}1
+    {ú}{{\'u}}1 {ù}{{\`u}}1 {û}{{\^u}}1
+    {Ú}{{\'U}}1 {Ù}{{\`U}}1 {Û}{{\^U}}1
+    {ç}{{\c c}}1 {Ç}{{\c C}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1
+    {–}{{--}}1 {—}{{---}}1
+    {“}{{``}}1 {”}{{''}}1 {…}{{\ldots}}1
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large PUC Minas}\\[0.25cm]
+  {\large Desenvolvimento Móvel}\\[2.2cm]
+  {\Huge\bfseries PlaceZ}\\[0.5cm]
+  {\Large Documentação do Sistema}\\[0.3cm]
+  {\large Sprint 4}\\[2.2cm]
+  {\large
+    Guilherme Amaral Giffoni\\
+    Pedro Henrique Ferreira\\
+    Rodrigo Fernandes Moraes
+  }\\[2cm]
+  {\large Belo Horizonte}\\[0.2cm]
+  {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Visão geral}
+
+O PlaceZ é um aplicativo Android para organizar encontros entre amigos. A
+tela inicial é um calendário compartilhado: o usuário vê os eventos dos quais
+participa, os rascunhos de combinação pendentes e os amigos que mais aparecem
+nos eventos. A partir daí ele pode criar um evento, convidar pessoas,
+combinar o melhor dia, consultar lugares e conversar com os participantes.
+
+O login não é exigido na abertura. Ele só aparece quando alguma ação protegida
+precisa de identidade: criar um evento, abrir o chat, gerenciar amigos ou
+avaliar um lugar. O calendário e a busca local continuam acessíveis sem
+sessão, ainda que a busca no catálogo real exija autenticação.
+
+\subsection{Objetivo}
+
+Reduzir o esforço de combinar data, horário e local de um encontro. Em vez de
+uma longa conversa dispersa, o organizador cria um evento, convida o grupo e,
+quando necessário, transforma a escolha da data em uma votação de
+disponibilidade. O resultado é um calendário único, com presenças confirmadas,
+chat e informações do lugar escolhido.
+
+\subsection{Público-alvo}
+
+Grupos de amigos, colegas de trabalho e organizadores de encontros pequenos ou
+médios. O catálogo é curado para a região metropolitana de Belo Horizonte e
+inclui parques, praças, museus, mercados, cafés, restaurantes e espaços
+culturais.
+
+\subsection{Escopo entregue}
+
+\begin{itemize}
+  \item Cadastro, login, logout, perfil, foto e localização aproximada.
+  \item Calendário mensal com eventos, filtros por pessoa e rascunhos.
+  \item Eventos privados por padrão, com convidados, RSVP e configurações.
+  \item Eventos de vários dias, com data e hora de início e fim.
+  \item Combinação de dias por votação de disponibilidade.
+  \item Catálogo real de 36 lugares, com busca, distância, avaliações, faixa de
+        preço, tipo de comida e restrições alimentares.
+  \item Amigos, favoritos, solicitações e bloqueios.
+  \item Conversas diretas, chats de evento e grupos.
+  \item Temas claro/escuro, cor principal escolhida pelo usuário e abertura
+        com a logo do aplicativo.
+\end{itemize}
+
+\section{Arquitetura}
+
+O sistema tem três camadas principais: aplicativo Flutter, API REST em
+Node.js/Express e banco Oracle Autonomous Database. O aplicativo mantém um
+cache local em SQLite para os eventos e o ranking de pessoas, e usa
+SharedPreferences para tema e preferências leves. A localização aproximada é
+obtida por GPS, mapa ou busca, e o reverse geocoding usa o Nominatim
+(OpenStreetMap). As fotos de perfil e de evento ficam em BLOB no Oracle; as
+fotos ilustrativas do catálogo são assets locais organizados por categoria.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{img/arquitetura.png}
+  \caption{Visão geral da arquitetura.}
+\end{figure}
+
+\subsection{Tecnologias}
+
+\begin{description}
+  \item[Flutter 3.47 / Dart 3.13] interface Android, navegação, estado e
+        integração com câmera, galeria, GPS, mapas e QR Code.
+  \item[Pacotes de interface] \texttt{table\_calendar},
+        \texttt{flutter\_map}, \texttt{mobile\_scanner},
+        \texttt{qr\_flutter} e \texttt{url\_launcher}.
+  \item[Pacotes de dados] \texttt{sqflite},
+        \texttt{shared\_preferences}, \texttt{http}, \texttt{intl},
+        \texttt{geolocator} e \texttt{image\_picker}.
+  \item[Node.js 20+] API REST com Express 4, validação de entrada e
+        \texttt{oracledb} 6.
+  \item[Oracle Autonomous Database] schema \texttt{PLACEZ}, com TLS de uma via
+        e connection string do serviço \texttt{\_high}.
+  \item[OpenStreetMap/Nominatim] geocodificação reversa para exibir
+        bairro/cidade a partir do ponto escolhido.
+\end{description}
+
+\subsection{Organização do repositório}
+
+\begin{itemize}
+  \item \texttt{app/}: aplicativo Flutter, assets, telas e camada de dados.
+  \item \texttt{server/}: API Express, rotas, acesso ao Oracle, schema e
+        seeds do catálogo.
+  \item \texttt{server/docs/api-contract.md}: contrato REST completo.
+  \item \texttt{sprint\_docs/}: relatórios e esta documentação.
+\end{itemize}
+
+\section{Modelo de dados}
+
+O schema Oracle é dividido em quatro grupos: identidade e amizades, catálogo e
+locais, eventos e combinação, e comunicação. A seguir, as tabelas e suas
+responsabilidades.
+
+\subsection{Identidade, amizades e grupos}
+
+\begin{description}
+  \item[\texttt{usuario}] nome, username único, hash bcrypt, foto, localização
+        aproximada e token FCM reservado.
+  \item[\texttt{sessao}] token opaco (apenas o hash é armazenado), validade e
+        usuário.
+  \item[\texttt{regiao\_aproximada}] regiões legadas de perfis antigos.
+  \item[\texttt{amizade}] solicitação, aceite, recusa e removação.
+  \item[\texttt{amizade\_favorito}] amigos marcados como favoritos.
+  \item[\texttt{bloqueio}] bloqueios entre usuários.
+  \item[\texttt{grupo}, \texttt{grupo\_membro}] grupos de amigos, papéis e
+        permissões.
+\end{description}
+
+\subsection{Catálogo e locais}
+
+\begin{description}
+  \item[\texttt{catalogo\_lugar}] catálogo curado: nome, endereço, categoria,
+        cidade, coordenadas, descrição, faixa de preço, tipos de comida,
+        restrições e avaliação agregada.
+  \item[\texttt{catalogo\_lugar\_item}] itens ou destaques de cada lugar.
+  \item[\texttt{catalogo\_lugar\_avaliacao}] avaliações reais e comentários
+        editoriais.
+  \item[\texttt{local}] snapshot do lugar escolhido para um evento, com
+        vínculo opcional ao catálogo.
+\end{description}
+
+\subsection{Eventos e combinação}
+
+\begin{description}
+  \item[\texttt{evento}] título, descrição, início/fim, privacidade, status,
+        criador, local e imagem.
+  \item[\texttt{convidado\_evento}] convidados, papel, RSVP e quem convidou.
+  \item[\texttt{enquete\_disponibilidade}] período, dias da semana e janela de
+        horário de uma combinação.
+  \item[\texttt{opcao\_disponibilidade}] datas geradas para votação.
+  \item[\texttt{voto\_disponibilidade}] disponibilidade de cada usuário em cada
+        opção.
+\end{description}
+
+\subsection{Comunicação}
+
+\begin{description}
+  \item[\texttt{conversa}] direta, de evento ou de grupo, com vínculo ao evento
+        ou grupo.
+  \item[\texttt{mensagem}] autor, texto e data.
+  \item[\texttt{conversa\_leitura}] última mensagem lida por usuário.
+  \item[\texttt{conversa\_oculta}] conversa apagada apenas para um usuário.
+\end{description}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{img/modelo_social.png}
+  \caption{Entidades principais de identidade, grupos, eventos e catálogo.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{img/modelo_comunicacao.png}
+  \caption{Entidades de conversas, mensagens e combinação de dias.}
+\end{figure}
+
+\section{API REST}
+
+A API usa o prefixo \texttt{/api/v1} e responde em JSON. Rotas privadas exigem
+o cabeçalho de autorização com o token da sessão no formato \texttt{Bearer}.
+Erros seguem o envelope:
+
+\begin{lstlisting}
+{
+  "error": {
+    "code": "VALIDACAO",
+    "message": "Dados inválidos.",
+    "details": [ { "field": "preco", "message": "..." } ]
+  }
+}
+\end{lstlisting}
+
+\subsection{Autenticação e perfil}
+
+\begin{description}
+  \item[\texttt{POST /auth/registro}] cria conta e devolve token, expiração e
+        usuário.
+  \item[\texttt{POST /auth/login}] autentica por username e senha.
+  \item[\texttt{POST /auth/logout}] encerra a sessão atual.
+  \item[\texttt{GET /me}] perfil do usuário autenticado.
+  \item[\texttt{PATCH /me}] atualiza nome.
+  \item[\texttt{PUT/DELETE /me/foto}, \texttt{GET /usuarios/:id/foto}] foto de
+        perfil em BLOB.
+  \item[\texttt{GET/PUT/DELETE /me/localizacao}] localização aproximada.
+\end{description}
+
+O token é opaco; o banco guarda apenas seu hash. A senha usa bcrypt com custo
+10. A sessão expira em 30 dias por padrão. Um \texttt{401} invalida a sessão
+local e o app volta ao calendário.
+
+\subsection{Amigos}
+
+\begin{description}
+  \item[\texttt{GET /usuarios/busca?q=\&pagina=\&limite=}] busca de pessoas.
+  \item[\texttt{GET /amigos}, \texttt{GET /amigos/solicitacoes}] listas.
+  \item[\texttt{POST /amigos/solicitacoes}] envia solicitação.
+  \item[\texttt{POST /amigos/solicitacoes/:id/aceitar}] e
+        \texttt{/recusar} respondem.
+  \item[\texttt{DELETE /amigos/solicitacoes/:id}] cancela.
+  \item[\texttt{DELETE /amigos/:usuarioId}] remove amizade.
+  \item[\texttt{PUT/DELETE /amigos/:usuarioId/favorito}] favorito.
+  \item[\texttt{GET/POST /bloqueios}, \texttt{DELETE /bloqueios/:usuarioId}]
+        bloqueios.
+\end{description}
+
+\subsection{Eventos e calendário}
+
+\begin{description}
+  \item[\texttt{GET /eventos?de=\&ate=\&pessoas=\&pagina=}] lista paginada.
+  \item[\texttt{GET /eventos/rascunhos}] eventos em combinação.
+  \item[\texttt{GET /eventos/gerenciaveis}] eventos que o usuário administra.
+  \item[\texttt{POST /eventos}] cria evento ou rascunho de combinação.
+  \item[\texttt{GET /eventos/:id}] detalhe.
+  \item[\texttt{PATCH /eventos/:id}] atualiza dados.
+  \item[\texttt{DELETE /eventos/:id}] remove.
+  \item[\texttt{PUT/GET/DELETE /eventos/:id/imagem}] imagem do evento.
+  \item[\texttt{POST /eventos/:id/convidados}] e
+        \texttt{/convidados/todos} convidam.
+  \item[\texttt{DELETE /eventos/:id/convidados/:usuarioId}] remove convidado.
+  \item[\texttt{PATCH /eventos/:id/rsvp}] confirma, recusa ou marca talvez.
+  \item[\texttt{PATCH /eventos/:id/config}] privacidade e permissões.
+  \item[\texttt{GET /calendario/pessoas-frequentes}] ranking de pessoas.
+\end{description}
+
+Eventos são privados por padrão. Quem não é criador nem convidado recebe
+\texttt{404} \path{EVENTO_NAO_ENCONTRADO}, sem revelar a existência do evento.
+
+\subsection{Combinação de dias}
+
+\begin{description}
+  \item[\texttt{POST /eventos/:id/enquete}] cria a enquete com período, dias da
+        semana e horário.
+  \item[\texttt{GET /eventos/:id/enquete}] e
+        \texttt{/enquete/melhor-dia} consultam opções e melhor dia.
+  \item[\texttt{PUT /eventos/:id/enquete/votos}] registra disponibilidade.
+  \item[\texttt{POST /eventos/:id/enquete/aplicar-melhor-dia}] confirma o
+        evento com a data vencedora.
+\end{description}
+
+As opções são geradas a partir do período e dos dias da semana escolhidos. O
+melhor dia é o que tem mais votos \texttt{DISPONIVEL}; em empate, a data mais
+próxima é priorizada. O organizador pode regenerar a enquete.
+
+\subsection{Locais e catálogo}
+
+\begin{description}
+  \item[\texttt{GET /locais/catalogo?q=\&categoria=\&comida=\&preco=\&restricao=}]
+        busca no catálogo real.
+  \item[\texttt{GET /locais/catalogo/:id}] detalhe com itens e avaliações.
+  \item[\texttt{POST /locais/sugestoes}] sugestões por proximidade.
+  \item[\texttt{PUT/DELETE /locais/catalogo/:id/avaliacao}] avaliação do
+        usuário.
+\end{description}
+
+O filtro de preço usa o teto da faixa: \texttt{0} grátis, \texttt{1} até
+R\$~30, \texttt{2} R\$~30--80 e \texttt{3} acima de R\$~80. Os filtros são
+combináveis e não diferenciam maiúsculas de minúsculas. A resposta inclui
+\texttt{nivelPreco}, \texttt{tiposComida} e \texttt{restricoes}.
+
+Exemplo de item retornado:
+
+\begin{lstlisting}
+{
+  "id": 1,
+  "nome": "Mercado Central de Belo Horizonte",
+  "categoria": "Mercado",
+  "cidade": "Belo Horizonte",
+  "faixaPreco": "R$ 20-80",
+  "nivelPreco": 2,
+  "tiposComida": ["Mineira", "Variada", "Comida de rua"],
+  "restricoes": ["Vegetariano", "Sem gluten"],
+  "avaliacaoMedia": 4.8,
+  "distanciaMetros": 646
+}
+\end{lstlisting}
+
+\subsection{Conversas e grupos}
+
+\begin{description}
+  \item[\texttt{GET /conversas}] lista diretas, de evento e de grupo.
+  \item[\texttt{POST /conversas/diretas}] abre conversa com um amigo.
+  \item[\texttt{GET/POST /conversas/:id/mensagens}] histórico e envio.
+  \item[\texttt{POST /conversas/:id/lido}] marca leitura.
+  \item[\texttt{DELETE /conversas/:id}] apaga para o usuário.
+  \item[\texttt{GET/POST /eventos/:id/chat}] chat do evento.
+  \item[\texttt{POST /grupos}, \texttt{GET/PATCH /grupos/:id}] grupos.
+  \item[\texttt{POST /grupos/:id/membros}] e
+        \texttt{DELETE /grupos/:id/membros/:usuarioId} membros.
+  \item[\texttt{PATCH /grupos/:id/admin}] administradores.
+  \item[\texttt{POST /grupos/:id/sair}] sair do grupo.
+  \item[\texttt{GET /health}] saúde da API e do banco.
+\end{description}
+
+O chat usa polling em primeiro plano (15 segundos) e atualização ao abrir a
+conversa. Não há WebSocket nem push real nesta versão.
+
+\section{Funcionalidades e telas}
+
+As capturas abaixo foram feitas no emulador Android 11, com a conta de
+demonstração \texttt{apogeu} e os dados curados da Sprint 4. As telas escuras
+usam o tema escuro do aplicativo.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/01_abertura.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/02_calendario.png}
+  \caption{Abertura com a logo e calendário inicial.}
+\end{figure}
+
+\subsection{Calendário e eventos}
+
+O calendário mensal é a tela inicial. Os avisos, rascunhos, filtros e o
+calendário rolam juntos; o cabeçalho do dia selecionado fica fixo no topo. O
+toque em um dia mostra os eventos daquele dia e o toque longo cria um evento
+já na data escolhida. Eventos de vários dias aparecem em todos os dias do
+intervalo.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/03_evento_detalhe.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/04_combinacao.png}
+  \caption{Detalhe do evento e combinação de dias.}
+\end{figure}
+
+O detalhe do evento reúne data, local, descrição, presenças, configurações,
+convidados e chat. O organizador pode editar, cancelar ou excluir. A aba de
+combinação mostra o período, o melhor dia, as opções e os votos; o botão
+“Aplicar melhor dia e confirmar” transforma o rascunho em evento confirmado.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/05_cadastro_evento.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/06_busca.png}
+  \caption{Criação de evento e busca no catálogo.}
+\end{figure}
+
+O formulário de evento permite título, descrição, local opcional, início, fim,
+imagem e a opção “Usar combinação de dias”. Quando a combinação é ativada, o
+evento é salvo como rascunho e os convidados votam nos dias possíveis.
+
+\subsection{Catálogo e lugares}
+
+A busca lista o catálogo real por distância quando há localização aproximada;
+sem localização, ordena por avaliação e nome. A barra de filtros permite
+combinar tipo de lugar, tipo de comida, faixa de preço e restrição alimentar.
+O texto digitado continua filtrando localmente a lista já carregada.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/07_busca_filtro.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/08_lugar_detalhe.png}
+  \caption{Filtro por comida mineira e detalhe do lugar.}
+\end{figure}
+
+O detalhe do lugar mostra fotos, categoria, cidade, faixa de preço, tipos de
+comida, restrições, avaliação, endereço, itens, descrição, avaliações e o botão
+para adicionar o lugar a um evento. O mapa externo abre no aplicativo padrão.
+
+\subsection{Conversas, grupos e amigos}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/09_chat_lista.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/10_conversa.png}
+  \caption{Lista de conversas e conversa direta.}
+\end{figure}
+
+A lista reúne conversas diretas, chats de evento e grupos, com busca, última
+mensagem e contador de não lidas. As mensagens são enviadas por polling e a
+conversa pode ser apagada apenas para o usuário.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/11_grupo.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/11b_grupo_info.png}
+  \caption{Chat do grupo e configurações de membros.}
+\end{figure}
+
+O grupo tem nome, administrador, membros e a permissão “Membros podem
+adicionar pessoas”. O administrador pode promover ou remover membros; qualquer
+membro pode sair.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/12_amigos.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/13_configuracoes.png}
+  \caption{Amigos e configurações da conta.}
+\end{figure}
+
+A tela de amigos permite buscar por username, favoritar, conversar, remover e
+bloquear. As configurações reúnem perfil, foto, localização aproximada, tema,
+cor principal e conexão com a API (remota ou mock).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/14_sobre.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/17_login.png}
+  \caption{Sobre o PlaceZ e tela de login.}
+\end{figure}
+
+O Sobre apresenta a proposta, a equipe, os links do GitHub, a licença MIT e os
+termos de uso e privacidade. O login é solicitado apenas quando a ação exige
+identidade.
+
+\subsection{Tema escuro}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.30\textwidth]{img/15_calendario_escuro.png}\hfill
+  \includegraphics[width=0.30\textwidth]{img/16_busca_escuro.png}
+  \caption{Calendário e busca no tema escuro.}
+\end{figure}
+
+O tema pode seguir o sistema ou ser fixado em claro/escuro. A cor principal é
+escolhida pelo usuário e os acentos de teal, âmbar, roxo, rosa e azul são
+fixos, garantindo contraste e identidade visual.
+
+\section{Fluxos principais}
+
+\subsection{Criar um evento}
+
+\begin{enumerate}
+  \item O usuário toca em “Novo” ou faz toque longo em um dia.
+  \item Se não estiver autenticado, o app abre o login e retorna ao formulário.
+  \item Preenche título, data/hora, descrição, local opcional e imagem.
+  \item Escolhe convidados (amigos, todos ou grupos).
+  \item Confirma; o evento nasce privado, com o criador confirmado
+        automaticamente.
+  \item O calendário volta para o dia do evento e o card aparece na lista.
+\end{enumerate}
+
+\subsection{Combinar o melhor dia}
+
+\begin{enumerate}
+  \item No formulário, ativa “Usar combinação de dias”.
+  \item Define período, dias da semana e janela de horário.
+  \item O evento é salvo como rascunho; as opções de data são geradas.
+  \item Os convidados marcam \texttt{DISPONIVEL} ou \texttt{INDISPONIVEL}.
+  \item A tela mostra o melhor dia e a porcentagem de disponibilidade.
+  \item O organizador aplica o melhor dia e o evento é confirmado.
+\end{enumerate}
+
+\subsection{Convidar e confirmar presença}
+
+O organizador convida amigos individualmente, todos os amigos ou membros de um
+grupo. Cada convidado responde \texttt{VOU}, \texttt{TALVEZ} ou
+\texttt{NAO}. O detalhe do evento soma as presenças e mostra quem ainda não
+respondeu. O organizador pode remover convidados e alterar privacidade e
+permissões.
+
+\subsection{Conversar}
+
+Conversas diretas são criadas ao tocar em um amigo. Cada evento tem um chat
+próprio e cada grupo tem um chat coletivo. O app atualiza a lista e a conversa
+por polling; ao abrir, marca a leitura. “Apagar para mim” esconde a conversa
+sem apagar o histórico dos demais.
+
+\subsection{Descobrir um lugar e levá-lo ao evento}
+
+O usuário busca no catálogo, combina filtros, abre o detalhe, confere preço,
+comida, restrições e avaliações e usa “Adicionar a um evento...” para anexar o
+lugar a um evento existente ou ao formulário em andamento.
+
+\section{Decisões de projeto}
+
+\begin{itemize}
+  \item \textbf{Calendário primeiro.} O app abre no calendário; o login é
+        postergado até a ação protegida.
+  \item \textbf{Eventos privados por padrão.} Não convidado recebe 404, o que
+        evita vazar a existência do evento.
+  \item \textbf{Localização aproximada.} O app envia bairro/cidade e uma
+        coordenada arredondada para duas casas decimais. Não há coordenada
+        exata, rastreamento em tempo real nem segundo plano.
+  \item \textbf{Fotos.} Perfil e evento usam BLOB no Oracle; o catálogo usa
+        assets locais por categoria, sem depender de rede para as imagens.
+  \item \textbf{Catálogo curado.} 36 lugares reais da região metropolitana de
+        BH, com preço, itens, avaliações e tags de comida/restrição.
+  \item \textbf{Cache local.} Eventos e ranking ficam em SQLite para leitura
+        offline; o catálogo real exige API.
+  \item \textbf{Combinação explícita.} A votação de disponibilidade é um
+        rascunho até o organizador aplicar o melhor dia.
+  \item \textbf{Sem FCM real.} A costura de notificações existe, mas o serviço
+        é no-op nesta versão.
+  \item \textbf{Sem TLS e sem assinatura de produção.} Decisão de escopo
+        acadêmico; o APK de release usa a assinatura de debug e aponta para a
+        API da VPS.
+  \item \textbf{Mock não evolui.} O modo mock permanece como apoio de
+        demonstração e não cobre os endpoints mais novos.
+\end{itemize}
+
+\section{Segurança e privacidade}
+
+\begin{itemize}
+  \item Senhas com bcrypt (custo 10); tokens opacos com hash no banco.
+  \item Sessão com expiração de 30 dias, logout e tratamento de 401.
+  \item Autorização por vínculo: criador, convidado, amigo ou membro do grupo.
+  \item Eventos invisíveis para não convidados (404).
+  \item Bloqueios e favoritos respeitados nas listas e buscas.
+  \item Localização armazenada de forma aproximada e exibida como
+        bairro/cidade.
+  \item Credenciais e connection string somente no \texttt{.env} da VPS, fora
+        do versionamento.
+  \item Validação de entrada e envelope de erro padronizado na API.
+  \item Limitações conhecidas: HTTP sem TLS e ausência de rate limiting, ambos
+        aceitos no escopo acadêmico e registrados como trabalho futuro.
+\end{itemize}
+
+\section{Implantação e operação}
+
+\subsection{Oracle Autonomous Database}
+
+O schema \texttt{PLACEZ} é criado com \texttt{server/sql/schema.sql}, que
+representa a versão atual da estrutura. Depois rodam os seeds
+\texttt{seed\_catalogo\_bh.sql} e \texttt{seed\_catalogo\_detalhe.sql}. A
+conexão usa TLS de uma via e a connection string do serviço \texttt{\_high}.
+
+\begin{lstlisting}
+# exemplo (SQLcl/SQL*Plus)
+@sql/schema.sql
+@sql/seed_catalogo_bh.sql
+@sql/seed_catalogo_detalhe.sql
+\end{lstlisting}
+
+\subsection{API na VPS}
+
+A API roda em Node.js 20+ em \texttt{/opt/placez/server}, porta 3000, com o
+arquivo \texttt{.env} local. Na implantação atual ela é mantida por uma sessão
+\texttt{screen} chamada \texttt{placez-api}; a alternativa recomendada é um
+serviço systemd.
+
+\begin{lstlisting}
+cd /opt/placez/server
+npm ci
+screen -dmS placez-api node --env-file=.env src/index.js
+curl http://localhost:3000/api/v1/health
+\end{lstlisting}
+
+\begin{lstlisting}
+# alternativa com systemd
+[Unit]
+Description=PlaceZ API
+After=network-online.target
+[Service]
+WorkingDirectory=/opt/placez/server
+EnvironmentFile=/opt/placez/server/.env
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+\end{lstlisting}
+
+\subsection{Aplicativo}
+
+\begin{lstlisting}
+flutter pub get
+flutter run
+
+flutter build apk --release \
+  --dart-define=API_BASE_URL=http://152.67.34.79:3000/api/v1
+\end{lstlisting}
+
+O Android Manifest permite tráfego HTTP para a demonstração. O APK de release
+usa a assinatura de debug; não há assinatura de produção nesta entrega.
+
+\section{Validação manual}
+
+Não há testes automatizados por decisão do projeto. A validação é manual, com
+emulador Android 11 e aparelho físico para os recursos de hardware.
+
+\begin{itemize}
+  \item Cadastro, login, logout, perfil, foto e localização aproximada.
+  \item Calendário em retrato e paisagem, tela baixa, troca de mês e dia vazio.
+  \item Criação de evento com e sem local, imagem e combinação de dias.
+  \item Convite individual, em massa e por grupo; RSVP e contagens.
+  \item Combinação: geração, votos, empate, regeneração e aplicação do melhor
+        dia.
+  \item Catálogo: busca por texto, categoria, comida, preço e restrição;
+        combinações e estado vazio.
+  \item Detalhe do lugar, avaliação e “Adicionar a um evento...”.
+  \item Amigos: solicitação, aceite, recusa, favorito, remoção e bloqueio.
+  \item Chat direto, de evento e de grupo; leitura, busca e apagar para mim.
+  \item Grupos: criação, membros, administração e saída.
+  \item Temas claro/escuro e abertura com a logo.
+  \item Câmera, galeria, GPS, mapas externos e botão voltar em aparelho real.
+\end{itemize}
+
+Os dados de demonstração foram curados: quatro contas
+(\texttt{apogeu}, \texttt{bruno}, \texttt{carla}, \texttt{abel}), cinco eventos,
+um grupo e conversas com mensagens realistas. O catálogo permanece com 36
+lugares.
+
+\section{Limitações e trabalhos futuros}
+
+\begin{itemize}
+  \item Push real (FCM), com registro de token e envio no backend.
+  \item HTTPS/TLS na API e rate limiting.
+  \item Assinatura de produção e publicação na loja.
+  \item Ampliar a cobertura de tipos de comida e restrições no catálogo.
+  \item Substituir o polling por WebSocket para chat em tempo real.
+  \item Testes automatizados de widget, integração e API.
+  \item Versão iOS e acessibilidade (fontes grandes, leitores de tela).
+  \item Limpeza e rotação de dados de demonstração.
+\end{itemize}
+
+\begin{thebibliography}{9}
+  \bibitem{repo} PlaceZ. Repositório do projeto.
+    \url{https://github.com/guigiffoni/PlaceZ}.
+  \bibitem{flutter} Flutter. Documentação oficial.
+    \url{https://docs.flutter.dev}.
+  \bibitem{express} Express. Documentação oficial.
+    \url{https://expressjs.com}.
+  \bibitem{oracle} Oracle Database Node.js Driver.
+    \url{https://node-oracledb.readthedocs.io}.
+  \bibitem{osm} OpenStreetMap / Nominatim.
+    \url{https://nominatim.org}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+
+\section{Schema SQL}
+
+Listagem da versão atual de \texttt{server/sql/schema.sql}.
+
+\lstinputlisting[language=SQL]{../../server/sql/schema.sql}
+
+\clearpage
+\section{Seeds do catálogo}
+
+Os seeds carregam o catálogo real da região metropolitana de BH e podem ser
+reexecutados. O primeiro cria as regiões e os lugares; o segundo preenche
+descrição, preço, itens, tipos de comida, restrições e avaliações curadas.
+
+\begin{itemize}
+  \item \texttt{seed\_catalogo\_bh.sql}
+  \item \texttt{seed\_catalogo\_detalhe.sql}
+\end{itemize}
+
+\section{Roteiro de teste manual}
+
+\begin{enumerate}
+  \item Abrir o app a frio e conferir a logo e o calendário.
+  \item Criar um evento simples, convidar um amigo e confirmar presença.
+  \item Criar um rascunho com combinação, votar e aplicar o melhor dia.
+  \item Filtrar o catálogo por comida, preço e restrição; abrir um lugar e
+        adicionar a um evento.
+  \item Enviar mensagens em conversa direta, chat de evento e grupo.
+  \item Criar um grupo, adicionar membros, promover e sair.
+  \item Alternar tema claro/escuro e cor principal.
+  \item Testar em tela baixa (paisagem) a rolagem do calendário e o acesso aos
+        eventos.
+\end{enumerate}
+
+\end{document}

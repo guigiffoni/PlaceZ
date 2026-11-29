@@ -31,9 +31,56 @@ class TelaPesquisa extends StatefulWidget {
 
 class _TelaPesquisaState extends State<TelaPesquisa> {
   final _controller = TextEditingController();
+  final _filtrosScroll = ScrollController();
+  final _chipTipoKey = GlobalKey();
+  final _chipComidaKey = GlobalKey();
+  final _chipPrecoKey = GlobalKey();
+  final _chipRestricaoKey = GlobalKey();
   LocationsRepository? _repositorio;
   late Future<List<Local>> _futuro;
   String _termoBusca = '';
+
+  String? _categoria;
+  String? _comida;
+  int? _preco;
+  String? _restricao;
+
+  static const List<String> _categorias = [
+    'Restaurante',
+    'Café',
+    'Mercado',
+    'Parque',
+    'Praça',
+    'Museu',
+    'Teatro',
+    'Centro Cultural',
+    'Shopping',
+    'Feira',
+    'Mirante',
+    'Estádio',
+  ];
+
+  static const List<String> _comidas = [
+    'Mineira',
+    'Variada',
+    'Comida de rua',
+    'Hambúrguer',
+    'Café',
+  ];
+
+  static const List<String> _restricoes = [
+    'Vegetariano',
+    'Vegano',
+    'Sem glúten',
+    'Sem lactose',
+  ];
+
+  static const List<(int, String)> _faixasPreco = [
+    (0, 'Grátis'),
+    (1, 'Até R\$ 30'),
+    (2, 'R\$ 30–80'),
+    (3, 'Acima de R\$ 80'),
+  ];
 
   @override
   void initState() {
@@ -49,7 +96,12 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
         tokenProvider: () async => auth.sessao?.token,
         onUnauthorized: auth.tratarNaoAutorizado,
       );
-      _futuro = _repositorio!.listarCatalogo();
+      _futuro = _repositorio!.listarCatalogo(
+        categoria: _categoria,
+        comida: _comida,
+        preco: _preco,
+        restricao: _restricao,
+      );
     } else {
       _repositorio = null;
       _futuro = LocalCatalog.carregar();
@@ -65,6 +117,7 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
   void dispose() {
     _controller.removeListener(_onBusca);
     _controller.dispose();
+    _filtrosScroll.dispose();
     super.dispose();
   }
 
@@ -76,6 +129,8 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
         local.endereco,
         local.categoria,
         local.cidade,
+        ...local.tiposComida,
+        ...local.restricoes,
       ].whereType<String>().map((valor) => valor.toLowerCase());
       return campos.any((valor) => valor.contains(_termoBusca));
     }).toList();
@@ -112,8 +167,217 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
     }
   }
 
+  bool get _temFiltro =>
+      _categoria != null ||
+      _comida != null ||
+      _preco != null ||
+      _restricao != null;
+
+  Future<_Escolha<T>?> _abrirFiltro<T>({
+    required String titulo,
+    required String descricao,
+    required List<(T, String)> opcoes,
+    required T? selecionado,
+  }) {
+    return showModalBottomSheet<_Escolha<T>>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => _SheetFiltro<T>(
+        titulo: titulo,
+        descricao: descricao,
+        opcoes: opcoes,
+        selecionado: selecionado,
+      ),
+    );
+  }
+
+  Future<void> _escolherCategoria() async {
+    final escolha = await _abrirFiltro<String>(
+      titulo: 'Tipo de lugar',
+      descricao: 'Mostre apenas uma categoria do catálogo.',
+      opcoes: [for (final categoria in _categorias) (categoria, categoria)],
+      selecionado: _categoria,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _categoria = escolha.valor);
+    _carregarCatalogo(notificar: true);
+    _destacar(_chipTipoKey);
+  }
+
+  Future<void> _escolherComida() async {
+    final escolha = await _abrirFiltro<String>(
+      titulo: 'Tipo de comida',
+      descricao: 'Filtre lugares que servem esse tipo de comida.',
+      opcoes: [for (final comida in _comidas) (comida, comida)],
+      selecionado: _comida,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _comida = escolha.valor);
+    _carregarCatalogo(notificar: true);
+    _destacar(_chipComidaKey);
+  }
+
+  Future<void> _escolherPreco() async {
+    final escolha = await _abrirFiltro<int>(
+      titulo: 'Faixa de preço',
+      descricao: 'O filtro usa o teto da faixa de preço de cada lugar.',
+      opcoes: _faixasPreco,
+      selecionado: _preco,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _preco = escolha.valor);
+    _carregarCatalogo(notificar: true);
+    _destacar(_chipPrecoKey);
+  }
+
+  Future<void> _escolherRestricao() async {
+    final escolha = await _abrirFiltro<String>(
+      titulo: 'Restrição alimentar',
+      descricao: 'Mostre lugares com opções para essa restrição.',
+      opcoes: [for (final restricao in _restricoes) (restricao, restricao)],
+      selecionado: _restricao,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _restricao = escolha.valor);
+    _carregarCatalogo(notificar: true);
+    _destacar(_chipRestricaoKey);
+  }
+
+  void _destacar(GlobalKey chave) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final contexto = chave.currentContext;
+      if (contexto == null) return;
+      Scrollable.ensureVisible(
+        contexto,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  void _limparFiltros() {
+    setState(() {
+      _categoria = null;
+      _comida = null;
+      _preco = null;
+      _restricao = null;
+    });
+    _carregarCatalogo(notificar: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_filtrosScroll.hasClients) return;
+      _filtrosScroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  Widget _barraFiltros(ThemeData theme) {
+    return SizedBox(
+      height: 46,
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _filtrosScroll,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(left: 16, right: 8),
+              child: Row(
+                children: [
+                  _chipFiltro(
+                    theme,
+                    chave: _chipTipoKey,
+                    rotulo: _categoria ?? 'Tipo',
+                    icone: Icons.category_outlined,
+                    ativo: _categoria != null,
+                    onTap: _escolherCategoria,
+                  ),
+                  _chipFiltro(
+                    theme,
+                    chave: _chipComidaKey,
+                    rotulo: _comida ?? 'Comida',
+                    icone: Icons.restaurant_outlined,
+                    ativo: _comida != null,
+                    onTap: _escolherComida,
+                  ),
+                  _chipFiltro(
+                    theme,
+                    chave: _chipPrecoKey,
+                    rotulo: _rotuloPreco ?? 'Preço',
+                    icone: Icons.payments_outlined,
+                    ativo: _preco != null,
+                    onTap: _escolherPreco,
+                  ),
+                  _chipFiltro(
+                    theme,
+                    chave: _chipRestricaoKey,
+                    rotulo: _restricao ?? 'Restrições',
+                    icone: Icons.eco_outlined,
+                    ativo: _restricao != null,
+                    onTap: _escolherRestricao,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_temFiltro)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                onPressed: _limparFiltros,
+                child: const Text('Limpar'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String? get _rotuloPreco {
+    for (final (valor, rotulo) in _faixasPreco) {
+      if (valor == _preco) return rotulo;
+    }
+    return null;
+  }
+
+  Widget _chipFiltro(
+    ThemeData theme, {
+    required GlobalKey chave,
+    required String rotulo,
+    required IconData icone,
+    required bool ativo,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      key: chave,
+      padding: const EdgeInsets.only(right: 8),
+      child: FilterChip(
+        selected: ativo,
+        showCheckmark: false,
+        avatar: Icon(
+          icone,
+          size: 16,
+          color: ativo
+              ? theme.colorScheme.onPrimaryContainer
+              : theme.colorScheme.onSurfaceVariant,
+        ),
+        label: Text(rotulo),
+        onSelected: (_) => onTap(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Column(
       children: [
         if (widget.modoSelecao)
@@ -136,6 +400,11 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
             onClear: _onBusca,
           ),
         ),
+        if (widget.authController.autenticado)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: _barraFiltros(theme),
+          ),
         Expanded(
           child: FutureBuilder<List<Local>>(
             future: _futuro,
@@ -174,8 +443,18 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
                       child: _SemLocalizacao(onDefinir: _definirLocalizacao),
                     ),
                   if (locais.isEmpty)
-                    const Expanded(
-                      child: Center(child: Text('Nenhum lugar encontrado.')),
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(PlacezTokens.espXl),
+                          child: Text(
+                            _termoBusca.isNotEmpty || _temFiltro
+                                ? 'Nenhum lugar encontrado com esses filtros.'
+                                : 'Nenhum lugar encontrado.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
                     )
                   else
                     Expanded(
@@ -198,6 +477,91 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Escolha<T> {
+  final T? valor;
+
+  const _Escolha(this.valor);
+}
+
+class _SheetFiltro<T> extends StatelessWidget {
+  final String titulo;
+  final String descricao;
+  final List<(T, String)> opcoes;
+  final T? selecionado;
+
+  const _SheetFiltro({
+    required this.titulo,
+    required this.descricao,
+    required this.opcoes,
+    required this.selecionado,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    descricao,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(bottom: 8),
+                children: [
+                  _opcao(context, null, 'Todos'),
+                  for (final (valor, rotulo) in opcoes)
+                    _opcao(context, valor, rotulo),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _opcao(BuildContext context, T? valor, String rotulo) {
+    final theme = Theme.of(context);
+    final ativo = valor == selecionado;
+
+    return ListTile(
+      title: Text(rotulo),
+      selected: ativo,
+      trailing: ativo
+          ? Icon(Icons.check, color: theme.colorScheme.primary)
+          : null,
+      onTap: () => Navigator.of(context).pop(_Escolha<T>(valor)),
     );
   }
 }

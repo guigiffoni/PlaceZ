@@ -1,0 +1,18 @@
+digraph Arquitetura {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, nodesep=0.45, ranksep=0.7,
+         fontname="Helvetica"];
+  node [shape=box, style="rounded", fontname="Helvetica", fontsize=11,
+        margin="0.20,0.10"];
+  edge [fontname="Helvetica", fontsize=9];
+
+  app [label="App Flutter\n(Android)"];
+  api [label="API REST\nNode.js + Express"];
+  db [label="Oracle\nAutonomous Database"];
+  osm [label="Nominatim\n(OpenStreetMap)"];
+  local [label="SQLite +\nSharedPreferences\n(cache e preferências)"];
+
+  app -> api [label="JSON + token"];
+  api -> db [label="oracledb"];
+  app -> local [label="cache local"];
+  app -> osm [label="geocodificação"];
+}

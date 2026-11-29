@@ -62,6 +62,8 @@ CREATE TABLE catalogo_lugar (
   longitude       NUMBER(9, 6) NOT NULL,
   descricao       VARCHAR2(2000),
   faixa_preco     VARCHAR2(60),
+  tipos_comida    VARCHAR2(200),
+  restricoes      VARCHAR2(200),
   avaliacao_media NUMBER(3, 2) DEFAULT 0 NOT NULL,
   avaliacao_total NUMBER DEFAULT 0 NOT NULL,
   CONSTRAINT uq_catalogo_lugar UNIQUE (nome, cidade),

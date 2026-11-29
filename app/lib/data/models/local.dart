@@ -12,6 +12,9 @@ class Local {
   final double? distanciaMetros;
   final String? descricao;
   final String? faixaPreco;
+  final int? nivelPreco;
+  final List<String> tiposComida;
+  final List<String> restricoes;
   final double? avaliacaoMedia;
   final int? avaliacaoTotal;
   final int? catalogoId;
@@ -30,6 +33,9 @@ class Local {
     this.distanciaMetros,
     this.descricao,
     this.faixaPreco,
+    this.nivelPreco,
+    this.tiposComida = const [],
+    this.restricoes = const [],
     this.avaliacaoMedia,
     this.avaliacaoTotal,
     this.catalogoId,
@@ -49,6 +55,9 @@ class Local {
     double? distanciaMetros,
     String? descricao,
     String? faixaPreco,
+    int? nivelPreco,
+    List<String>? tiposComida,
+    List<String>? restricoes,
     double? avaliacaoMedia,
     int? avaliacaoTotal,
     int? catalogoId,
@@ -67,6 +76,9 @@ class Local {
       distanciaMetros: distanciaMetros ?? this.distanciaMetros,
       descricao: descricao ?? this.descricao,
       faixaPreco: faixaPreco ?? this.faixaPreco,
+      nivelPreco: nivelPreco ?? this.nivelPreco,
+      tiposComida: tiposComida ?? this.tiposComida,
+      restricoes: restricoes ?? this.restricoes,
       avaliacaoMedia: avaliacaoMedia ?? this.avaliacaoMedia,
       avaliacaoTotal: avaliacaoTotal ?? this.avaliacaoTotal,
       catalogoId: catalogoId ?? this.catalogoId,
@@ -127,6 +139,9 @@ class Local {
       ),
       descricao: _texto(json['descricao']),
       faixaPreco: _texto(json['faixaPreco'] ?? json['faixa_preco']),
+      nivelPreco: _comoInt(json['nivelPreco'] ?? json['nivel_preco']),
+      tiposComida: _comoLista(json['tiposComida'] ?? json['tipos_comida']),
+      restricoes: _comoLista(json['restricoes']),
       avaliacaoMedia: _comoDouble(
         json['avaliacaoMedia'] ?? json['avaliacao_media'],
       ),
@@ -171,4 +186,21 @@ double? _comoDouble(dynamic valor) {
   if (valor is double) return valor;
   if (valor is num) return valor.toDouble();
   return double.tryParse(valor.toString());
+}
+
+List<String> _comoLista(dynamic valor) {
+  if (valor is List) {
+    return valor
+        .map((item) => item.toString().trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
+  }
+  if (valor is String) {
+    return valor
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
+  }
+  return const [];
 }

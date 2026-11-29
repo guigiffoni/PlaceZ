@@ -1,0 +1,25 @@
+digraph ModeloComunicacao {
+  graph [rankdir=LR, bgcolor="white", pad=0.2, nodesep=0.30, ranksep=0.55,
+         fontname="Helvetica"];
+  node [shape=box, style="rounded", fontname="Helvetica", fontsize=9,
+        margin="0.10,0.06"];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=none];
+
+  usuario [label="usuario\nid, nome"];
+  evento [label="evento\nid, titulo"];
+  grupo [label="grupo\nid, nome"];
+  conversa [label="conversa\ntipo, evento_id, grupo_id"];
+  mensagem [label="mensagem\nconversa, autor, texto"];
+  enquete [label="enquete_disponibilidade\nperiodo, dias, horas"];
+  opcao [label="opcao_disponibilidade\ndata, hora"];
+  voto [label="voto_disponibilidade\nopcao, usuario, status"];
+
+  evento -> conversa [label="chat do evento"];
+  grupo -> conversa [label="chat do grupo"];
+  usuario -> conversa [label="chat direto"];
+  conversa -> mensagem;
+  evento -> enquete;
+  enquete -> opcao;
+  opcao -> voto;
+  usuario -> voto;
+}

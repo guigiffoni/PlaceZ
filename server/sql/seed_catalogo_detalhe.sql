@@ -6,6 +6,8 @@ DELETE FROM catalogo_lugar_avaliacao WHERE usuario_id IS NULL;
 UPDATE catalogo_lugar SET
   descricao = 'Tradicional mercado de BH com bancas de comida mineira, temperos, artesanato e produtos frescos.',
   faixa_preco = 'R$ 20–80',
+  tipos_comida = 'Mineira, Variada, Comida de rua',
+  restricoes = 'Vegetariano, Sem glúten',
   avaliacao_media = 4.8,
   avaliacao_total = 2450
 WHERE nome = 'Mercado Central de Belo Horizonte';
@@ -21,6 +23,8 @@ SELECT id, 'Temperos', 4 FROM catalogo_lugar WHERE nome = 'Mercado Central de Be
 UPDATE catalogo_lugar SET
   descricao = 'Galpão urbano com bares, restaurantes, cafés e lojas criativas no centro.',
   faixa_preco = 'R$ 30–120',
+  tipos_comida = 'Hambúrguer, Variada, Café',
+  restricoes = 'Vegetariano, Vegano, Sem glúten, Sem lactose',
   avaliacao_media = 4.7,
   avaliacao_total = 1800
 WHERE nome = 'Mercado Novo';
@@ -248,6 +252,8 @@ SELECT id, 'Arquitetura', 3 FROM catalogo_lugar WHERE nome = 'Museu de Artes e O
 UPDATE catalogo_lugar SET
   descricao = 'Café tradicional do centro, famoso pelo café coado e pelo clima simples.',
   faixa_preco = 'R$ 10–30',
+  tipos_comida = 'Café, Mineira',
+  restricoes = 'Vegetariano, Sem lactose',
   avaliacao_media = 4.6,
   avaliacao_total = 900
 WHERE nome = 'Café Palhares';
@@ -261,6 +267,8 @@ SELECT id, 'Salgados', 3 FROM catalogo_lugar WHERE nome = 'Café Palhares';
 UPDATE catalogo_lugar SET
   descricao = 'Restaurante de comida mineira no estilo fazenda, com pratos tradicionais.',
   faixa_preco = 'R$ 60–140',
+  tipos_comida = 'Mineira',
+  restricoes = 'Sem glúten, Sem lactose',
   avaliacao_media = 4.8,
   avaliacao_total = 1300
 WHERE nome = 'Restaurante Xapuri';
@@ -326,6 +334,8 @@ SELECT id, 'Shows', 3 FROM catalogo_lugar WHERE nome = 'Cine Theatro Brasil Vall
 UPDATE catalogo_lugar SET
   descricao = 'Feira de artesanato, roupas, comidas e presentes na Afonso Pena.',
   faixa_preco = 'Grátis',
+  tipos_comida = 'Comida de rua, Variada',
+  restricoes = 'Vegetariano, Vegano',
   avaliacao_media = 4.6,
   avaliacao_total = 1100
 WHERE nome = 'Feira Hippie da Afonso Pena';
