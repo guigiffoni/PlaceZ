@@ -17,7 +17,7 @@ import '../../data/models/evento.dart';
 import '../../data/models/local.dart';
 import '../../tema.dart';
 import '../widgets/formulario_combinacao.dart';
-import '../widgets/imagem_evento.dart';
+import 'cadastro_secoes/secao_imagem.dart';
 import '../widgets/seletor_mapa.dart';
 import 'selecao_local.dart';
 import 'sugestao_local.dart';
@@ -937,7 +937,20 @@ class TelaCadastroEventoState extends State<TelaCadastroEvento> {
               ),
             ),
             const SizedBox(height: PlacezTokens.espXl),
-            _secaoImagem(theme),
+            CadastroSecaoImagem(
+              auth: widget.eventsController.auth,
+              local: _localSelecionado,
+              imagemBytes: _imagemBytes,
+              imagemAtual: _imagemAtual,
+              modoEdicao: _modoEdicao,
+              eventoParaEditar: widget.eventoParaEditar,
+              imagemRemover: _imagemRemover,
+              carregando: _carregandoImagem,
+              onRemover: _removerImagem,
+              onUsarFotoLocal: _usarFotoDoLugar,
+              onGaleria: () => _escolherImagem(ImageSource.gallery),
+              onCamera: () => _escolherImagem(ImageSource.camera),
+            ),
             const SizedBox(height: PlacezTokens.espXl),
             _rotuloSecao(
               'Privacidade e convites',
@@ -1030,196 +1043,6 @@ class TelaCadastroEventoState extends State<TelaCadastroEvento> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _secaoImagem(ThemeData theme) {
-    final local = _localSelecionado;
-    final sugestao = local == null || local.categoria == null
-        ? null
-        : FotosLugar.principal(local.categoria, local.nome);
-    final evento = widget.eventoParaEditar;
-    final temImagemAtual =
-        _imagemAtual && _modoEdicao && evento?.id != null && !_imagemRemover;
-    final mostrarSugestao =
-        sugestao != null &&
-        _imagemBytes == null &&
-        !temImagemAtual &&
-        !_imagemRemover;
-    final temPreview =
-        _imagemBytes != null || temImagemAtual || mostrarSugestao;
-
-    Widget preview() {
-      if (_imagemBytes != null) {
-        return Image.memory(_imagemBytes!, fit: BoxFit.cover);
-      }
-      if (temImagemAtual) {
-        return ImagemEvento(
-          auth: widget.eventsController.auth,
-          eventoId: evento!.id!,
-          versao: evento.imagemAtualizadaEm?.millisecondsSinceEpoch ?? 0,
-          fit: BoxFit.cover,
-        );
-      }
-      if (mostrarSugestao) {
-        return Image.asset(
-          sugestao,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stack) => Container(
-            color: theme.colorScheme.surfaceContainerHigh,
-            child: Icon(
-              Icons.image_not_supported_outlined,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        );
-      }
-      return Container(
-        color: theme.colorScheme.surfaceContainerHigh,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.image_outlined,
-              size: 36,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Nenhuma imagem escolhida',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _rotuloSecao(
-          'Imagem do evento',
-          Icons.image_outlined,
-          theme,
-          cor: theme.colorScheme.acentoRosa.frente,
-        ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(PlacezTokens.espMd),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ClipRRect(
-                  borderRadius: PlacezTokens.bordaMd,
-                  child: SizedBox(
-                    height: 180,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        preview(),
-                        if (temPreview)
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: Material(
-                              color: Colors.black.withValues(alpha: 0.55),
-                              shape: const CircleBorder(),
-                              child: IconButton(
-                                tooltip: 'Remover imagem',
-                                onPressed: _carregandoImagem
-                                    ? null
-                                    : _removerImagem,
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (mostrarSugestao)
-                          Positioned(
-                            left: 8,
-                            bottom: 8,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.6),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                'Sugestão do local',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: PlacezTokens.espMd),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonalIcon(
-                    onPressed: sugestao != null && !_carregandoImagem
-                        ? _usarFotoDoLugar
-                        : null,
-                    icon: const Icon(Icons.auto_awesome, size: 18),
-                    label: const Text('Usar foto do local'),
-                  ),
-                ),
-                const SizedBox(height: PlacezTokens.espSm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _carregandoImagem
-                            ? null
-                            : () => _escolherImagem(ImageSource.gallery),
-                        icon: const Icon(
-                          Icons.photo_library_outlined,
-                          size: 18,
-                        ),
-                        label: const Text('Galeria'),
-                      ),
-                    ),
-                    const SizedBox(width: PlacezTokens.espSm),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _carregandoImagem
-                            ? null
-                            : () => _escolherImagem(ImageSource.camera),
-                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                        label: const Text('Câmera'),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_carregandoImagem) ...[
-                  const SizedBox(height: PlacezTokens.espSm),
-                  const LinearProgressIndicator(),
-                ],
-                const SizedBox(height: 6),
-                Text(
-                  'A imagem aparece no detalhe do evento e no calendário. '
-                  'Máximo de 600 KB.',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 
