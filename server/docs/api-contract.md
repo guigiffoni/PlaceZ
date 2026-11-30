@@ -330,8 +330,11 @@ recria a amizade; é necessário enviar nova solicitação.
 ## Eventos (Fase 3)
 
 Todas as rotas abaixo são privadas. Eventos são privados por padrão e só
-aparecem para o criador e para os convidados; um usuário não convidado recebe
-`404 EVENTO_NAO_ENCONTRADO`, sem confirmar a existência do evento.
+aparecem para o criador e para os convidados. Eventos abertos (`privado:
+false`) também aparecem para os amigos confirmados do criador, mas continuam
+restritos a leitura: só criador e convidados alteram, convidam ou respondem
+presença. Quem não tem vínculo recebe `404 EVENTO_NAO_ENCONTRADO`, sem
+confirmar a existência do evento.
 
 Formato do evento retornado pela API:
 
@@ -362,6 +365,7 @@ Formato do evento retornado pela API:
   "atualizadoEm": "2026-11-08T12:00:00.000Z",
   "meuRsvp": "VOU",
   "souCriador": true,
+  "souConvidado": false,
   "podeConvidar": true,
   "contagem": { "vou": 1, "talvez": 0, "semResposta": 2 },
   "convidados": []
@@ -371,7 +375,8 @@ Formato do evento retornado pela API:
 `status` pode ser `RASCUNHO`, `CONFIRMADO` ou `CANCELADO`. `meuRsvp` pode ser
 `VOU`, `TALVEZ` ou `null` (sem resposta). A ausência de resposta nunca conta
 como presença. O criador entra automaticamente como `CRIADOR` com `rsvp`
-`VOU`.
+`VOU`. `souConvidado` indica que o usuário foi convidado e não é o criador;
+`podeConvidar` só é `true` para quem participa do evento.
 
 No detalhe (`GET /eventos/:id`), `convidados` vem preenchido:
 
@@ -391,8 +396,8 @@ No detalhe (`GET /eventos/:id`), `convidados` vem preenchido:
 ### `GET /eventos?de=&ate=&pessoas=`
 
 Lista os eventos confirmados e visíveis ao usuário, ordenados por início
-crescente. Cancelados e rascunhos não aparecem. `de` e `ate` são opcionais e
-usam ISO-8601.
+crescente. Inclui eventos abertos de amigos confirmados do criador. Cancelados
+e rascunhos não aparecem. `de` e `ate` são opcionais e usam ISO-8601.
 
 `pessoas` é uma lista de IDs separada por vírgulas (ou repetida na query).
 Quando presente, retorna os eventos em que **qualquer** pessoa selecionada é
@@ -577,7 +582,10 @@ Somente o criador. Aceita um ou ambos:
 ```
 
 Resposta `200` com `{ "evento": { ... } }`. O criador pode alterar essa
-permissão a qualquer momento.
+permissão a qualquer momento. Com `privado: false`, o evento confirmado passa a
+aparecer no calendário dos amigos confirmados do criador, mesmo sem convite.
+Eles podem abrir o detalhe e ver a imagem, mas não respondem presença nem
+convidam outras pessoas enquanto não forem convidados.
 
 ## Calendário (Fase 4)
 

@@ -98,6 +98,7 @@ class Evento {
   final ContagemRsvp contagem;
   final RsvpStatus? meuRsvp;
   final bool souCriador;
+  final bool souConvidado;
   final bool podeConvidar;
   final bool temImagem;
   final DateTime? imagemAtualizadaEm;
@@ -122,6 +123,7 @@ class Evento {
     this.contagem = ContagemRsvp.vazia,
     this.meuRsvp,
     this.souCriador = false,
+    this.souConvidado = false,
     this.podeConvidar = false,
   });
 
@@ -130,6 +132,8 @@ class Evento {
   bool get cancelado => status == 'CANCELADO';
 
   bool get confirmado => status == 'CONFIRMADO';
+
+  bool get participa => souCriador || souConvidado;
 
   Evento copyWith({
     int? id,
@@ -151,6 +155,7 @@ class Evento {
     ContagemRsvp? contagem,
     RsvpStatus? meuRsvp,
     bool? souCriador,
+    bool? souConvidado,
     bool? podeConvidar,
   }) {
     return Evento(
@@ -174,6 +179,7 @@ class Evento {
       contagem: contagem ?? this.contagem,
       meuRsvp: meuRsvp ?? this.meuRsvp,
       souCriador: souCriador ?? this.souCriador,
+      souConvidado: souConvidado ?? this.souConvidado,
       podeConvidar: podeConvidar ?? this.podeConvidar,
     );
   }
@@ -227,6 +233,7 @@ class Evento {
           : ContagemRsvp.vazia,
       meuRsvp: RsvpStatus.fromApi(json['meuRsvp']),
       souCriador: _comoBool(json['souCriador'], padrao: false),
+      souConvidado: _comoBool(json['souConvidado'], padrao: false),
       podeConvidar: _comoBool(json['podeConvidar'], padrao: false),
     );
   }
@@ -288,6 +295,7 @@ class Evento {
       ),
       meuRsvp: RsvpStatus.fromApi(map['meu_rsvp']),
       souCriador: _comoBool(map['sou_criador'], padrao: false),
+      souConvidado: _comoBool(map['sou_convidado'], padrao: false),
       podeConvidar: _comoBool(map['pode_convidar'], padrao: false),
     );
   }

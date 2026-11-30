@@ -180,6 +180,12 @@ class EventoDao {
     }
 
     final souCriador = criadorId != null && criadorId == usuarioId;
+    final souConvidado =
+        !souCriador &&
+        convidados.any(
+          (convidado) =>
+              convidado.usuario.id == usuarioId && !convidado.isCriador,
+        );
     return base.copyWith(
       criador: criador,
       convidados: convidados,
@@ -190,7 +196,10 @@ class EventoDao {
       ),
       meuRsvp: meuRsvp,
       souCriador: souCriador,
-      podeConvidar: souCriador || base.permitirMembrosConvidar,
+      souConvidado: souConvidado,
+      podeConvidar:
+          (souCriador || souConvidado) &&
+          (souCriador || base.permitirMembrosConvidar),
     );
   }
 

@@ -66,6 +66,10 @@ const CAMPOS_EVENTO = `
   l.catalogo_id           AS local_catalogo_id,
   u.nome                  AS criador_nome,
   u.username              AS criador_username,
+  CASE WHEN EXISTS (
+    SELECT 1 FROM convidado_evento c
+     WHERE c.evento_id = e.id AND c.usuario_id = :eu
+  ) THEN 1 ELSE 0 END AS sou_convidado,
   (SELECT c.rsvp FROM convidado_evento c
     WHERE c.evento_id = e.id AND c.usuario_id = :eu) AS meu_rsvp,
   (SELECT COUNT(*) FROM convidado_evento c
@@ -76,7 +80,33 @@ const CAMPOS_EVENTO = `
     WHERE c.evento_id = e.id AND c.rsvp IS NULL) AS total_sem_resposta
 `;
 
+const AMIZADE_COM_CRIADOR = `EXISTS (
+  SELECT 1
+    FROM amizade v_amz
+   WHERE v_amz.status = 'A'
+     AND (
+       (v_amz.solicitante_id = :eu AND v_amz.destinatario_id = e.criador_id)
+       OR
+       (v_amz.destinatario_id = :eu AND v_amz.solicitante_id = e.criador_id)
+     )
+)`;
+
+// Criador, convidados e amigos do criador quando o evento é aberto.
 const VISIBILIDADE = `(
+  e.criador_id = :eu
+  OR EXISTS (
+    SELECT 1 FROM convidado_evento c2
+     WHERE c2.evento_id = e.id AND c2.usuario_id = :eu
+  )
+  OR (
+    e.privado = 'N'
+    AND e.status = 'CONFIRMADO'
+    AND ${AMIZADE_COM_CRIADOR}
+  )
+)`;
+
+// Apenas criador e convidados: usado em ações e em rascunhos.
+const VISIBILIDADE_PARTICIPANTE = `(
   e.criador_id = :eu
   OR EXISTS (
     SELECT 1 FROM convidado_evento c2
@@ -535,6 +565,10 @@ function localDaLinha(linha) {
 }
 
 function eventoDaLinha(linha, eu) {
+  const souCriador = linha.CRIADOR_ID === eu;
+  const souConvidado =
+    !souCriador && Number(linha.SOU_CONVIDADO || 0) === 1;
+
   return {
     id: linha.ID,
     titulo: linha.TITULO,
@@ -555,10 +589,11 @@ function eventoDaLinha(linha, eu) {
     criadoEm: iso(linha.CRIADO_EM),
     atualizadoEm: iso(linha.ATUALIZADO_EM),
     meuRsvp: linha.MEU_RSVP || null,
-    souCriador: linha.CRIADOR_ID === eu,
+    souCriador,
+    souConvidado,
     podeConvidar:
-      linha.CRIADOR_ID === eu ||
-      linha.PERMITIR_MEMBROS_CONVIDAR === 'S',
+      (souCriador || souConvidado) &&
+      (souCriador || linha.PERMITIR_MEMBROS_CONVIDAR === 'S'),
     contagem: {
       vou: Number(linha.TOTAL_VOU || 0),
       talvez: Number(linha.TOTAL_TALVEZ || 0),
@@ -661,6 +696,17 @@ async function convidadosDoEvento(conexao, id) {
     criadoEm: iso(linha.CRIADO_EM),
     respondidoEm: iso(linha.RESPONDIDO_EM),
   }));
+}
+
+async function eventoVisivel(conexao, id, eu) {
+  const resultado = await conexao.execute(
+    `SELECT 1 AS ok
+       FROM evento e
+      WHERE e.id = :id
+        AND ${VISIBILIDADE}`,
+    { id, eu },
+  );
+  return (resultado.rows || []).length > 0;
 }
 
 async function carregaEventoDetalhado(conexao, id, eu) {
@@ -781,6 +827,7 @@ module.exports = {
   mimeDaImagem,
   CAMPOS_EVENTO,
   VISIBILIDADE,
+  VISIBILIDADE_PARTICIPANTE,
   temCampo,
   textoObrigatorio,
   textoOpcional,
@@ -805,6 +852,7 @@ module.exports = {
   insereLocal,
   contextoEvento,
   convidadosDoEvento,
+  eventoVisivel,
   carregaEventoDetalhado,
   adicionarConvidados,
   amigosDoUsuario,

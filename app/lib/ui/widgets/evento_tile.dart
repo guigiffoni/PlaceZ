@@ -175,6 +175,8 @@ String _formatarDataCurta(DateTime data) {
 
 String _subtituloEvento(Evento evento) {
   final partes = <String>[
+    if (!evento.participa && evento.criador?.nome != null)
+      'Evento de ${evento.criador!.nome}',
     if (_eventoMultiDia(evento)) 'Até ${_formatarDataCurta(evento.fimEm!)}',
     if (evento.local?.nome != null)
       evento.local!.nome!

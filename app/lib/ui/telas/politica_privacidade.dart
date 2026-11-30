@@ -43,10 +43,11 @@ class TelaPoliticaPrivacidade extends StatelessWidget {
               'Você pode remover a localização em Configurações.',
         ]),
         SecaoLegal('5. Compartilhamento', [
-          'Seu perfil pode ser visto por amigos. Eventos são visíveis para o '
-              'criador e para os convidados; eventos privados não aparecem para '
-              'não convidados. Mensagens são visíveis aos participantes da '
-              'conversa. Não vendemos dados pessoais.',
+          'Seu perfil pode ser visto por amigos. Eventos privados são visíveis '
+              'apenas para o criador e para os convidados. Eventos abertos '
+              'também aparecem para os amigos do criador, mas somente os '
+              'convidados podem confirmar presença. Mensagens são visíveis aos '
+              'participantes da conversa. Não vendemos dados pessoais.',
         ]),
         SecaoLegal('6. Serviços de terceiros', [
           'A busca de endereço usa Nominatim/OpenStreetMap e envia o texto '

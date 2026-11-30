@@ -439,18 +439,19 @@ class _TelaDetalheEventoState extends State<TelaDetalheEvento> {
 
   Widget _montarScaffold(Evento evento) {
     final theme = Theme.of(context);
+    final participa = evento.participa;
 
     return DefaultTabController(
-      length: 2,
-      initialIndex: widget.abaInicial,
+      length: participa ? 2 : 1,
+      initialIndex: participa ? widget.abaInicial : 0,
       child: Scaffold(
         appBar: AppBar(
           title: Text(evento.titulo),
           actions: [if (evento.souCriador) ..._acoesEvento(evento)],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Detalhes'),
-              Tab(text: 'Combinação'),
+              const Tab(text: 'Detalhes'),
+              if (participa) const Tab(text: 'Combinação'),
             ],
           ),
         ),
@@ -595,8 +596,14 @@ class _TelaDetalheEventoState extends State<TelaDetalheEvento> {
                         'Você é o criador do evento e está confirmado '
                         'automaticamente.',
                       )
+                    else if (evento.souConvidado)
+                      _acoesRsvp(evento, theme)
                     else
-                      _acoesRsvp(evento, theme),
+                      AvisoPlacez(
+                        'Evento aberto de '
+                        '${evento.criador?.nome ?? 'um amigo'}. Somente os '
+                        'convidados confirmam presença.',
+                      ),
                   ],
                   const SizedBox(height: 20),
                   _configuracoes(evento, theme),
@@ -660,11 +667,12 @@ class _TelaDetalheEventoState extends State<TelaDetalheEvento> {
                 ],
               ),
             ),
-            CombinacaoTab(
-              eventsController: _controller,
-              eventoId: widget.eventoId,
-              eventoInicial: evento,
-            ),
+            if (participa)
+              CombinacaoTab(
+                eventsController: _controller,
+                eventoId: widget.eventoId,
+                eventoInicial: evento,
+              ),
           ],
         ),
       ),
@@ -739,6 +747,16 @@ class _TelaDetalheEventoState extends State<TelaDetalheEvento> {
               ),
             ],
           ),
+          if (!evento.souCriador && evento.criador != null) ...[
+            const SizedBox(height: PlacezTokens.espSm),
+            Text(
+              'Organizado por ${evento.criador!.nome}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -855,6 +873,12 @@ class _TelaDetalheEventoState extends State<TelaDetalheEvento> {
 
   Widget _configuracoes(Evento evento, ThemeData theme) {
     if (!evento.souCriador) {
+      if (!evento.souConvidado) {
+        return const AvisoPlacez(
+          'Este evento está aberto para os amigos do criador. Apenas os '
+          'convidados podem confirmar presença e convidar mais pessoas.',
+        );
+      }
       return AvisoPlacez(
         evento.podeConvidar
             ? 'O criador permitiu que membros também convidem amigos.'

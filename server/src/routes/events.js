@@ -18,6 +18,7 @@ const {
   mimeDaImagem,
   CAMPOS_EVENTO,
   VISIBILIDADE,
+  VISIBILIDADE_PARTICIPANTE,
   temCampo,
   textoObrigatorio,
   textoOpcional,
@@ -42,6 +43,7 @@ const {
   insereLocal,
   contextoEvento,
   convidadosDoEvento,
+  eventoVisivel,
   carregaEventoDetalhado,
   adicionarConvidados,
   amigosDoUsuario,
@@ -154,7 +156,7 @@ router.get('/eventos/rascunhos', async (req, res) => {
          FROM evento e
          JOIN usuario u ON u.id = e.criador_id
          LEFT JOIN local l ON l.id = e.local_id
-        WHERE ${VISIBILIDADE}
+        WHERE ${VISIBILIDADE_PARTICIPANTE}
           AND e.status = 'RASCUNHO'
         ORDER BY e.criado_em DESC, e.id DESC`,
       { eu },
@@ -337,8 +339,8 @@ router.get('/eventos/:id/imagem', async (req, res) => {
 
   try {
     const resposta = await db.comConexao(async (conexao) => {
-      const contexto = await contextoEvento(conexao, id, eu);
-      if (!contexto) {
+      const visivel = await eventoVisivel(conexao, id, eu);
+      if (!visivel) {
         return { erro: { status: 404, codigo: 'EVENTO_NAO_ENCONTRADO' } };
       }
 
