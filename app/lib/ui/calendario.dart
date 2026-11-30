@@ -5,6 +5,7 @@ import 'package:table_calendar/table_calendar.dart';
 import '../core/events/events_controller.dart';
 import '../data/models/evento.dart';
 import '../tema.dart';
+import 'cores_categoria.dart';
 import 'telas/cadastro.dart';
 import 'telas/evento_detalhe.dart';
 import 'telas/login.dart';
@@ -26,6 +27,8 @@ class TelaCalendarioState extends State<TelaCalendario> {
 
   Map<DateTime, List<Evento>> _eventosPorDia = {};
   List<Evento> _eventosDoDia = [];
+
+  bool _abrindoDetalhe = false;
 
   EventsController get _controller => widget.eventsController;
 
@@ -55,12 +58,10 @@ class TelaCalendarioState extends State<TelaCalendario> {
       final ultimoDia = fim == null
           ? dia
           : DateTime(fim.year, fim.month, fim.day);
-      var restantes = 60;
 
-      while (!dia.isAfter(ultimoDia) && restantes > 0) {
+      while (!dia.isAfter(ultimoDia)) {
         agrupados.putIfAbsent(dia, () => []).add(evento);
-        dia = dia.add(const Duration(days: 1));
-        restantes--;
+        dia = DateTime(dia.year, dia.month, dia.day + 1);
       }
     }
 
@@ -103,6 +104,23 @@ class TelaCalendarioState extends State<TelaCalendario> {
     });
   }
 
+  Future<void> _selecionarDiaCalendario(
+    DateTime selectedDay,
+    DateTime focusedDay,
+  ) async {
+    if (!mounted || _abrindoDetalhe) return;
+
+    setState(() {
+      _selectedDay = selectedDay;
+      _focusedDay = focusedDay;
+      _atualizarEventosDoDia();
+    });
+
+    if (_eventosDoDia.length == 1) {
+      await _abrirDetalhe(_eventosDoDia.first);
+    }
+  }
+
   String _formatarDiaLongo(DateTime data) {
     // O TableCalendar entrega os dias em UTC; usar os componentes evita
     // deslocar o dia ao converter para o fuso local.
@@ -124,17 +142,25 @@ class TelaCalendarioState extends State<TelaCalendario> {
 
   Future<void> _abrirDetalhe(Evento evento, {int abaInicial = 0}) async {
     final id = evento.id;
-    if (id == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => TelaDetalheEvento(
-          eventsController: _controller,
-          eventoId: id,
-          eventoInicial: evento,
-          abaInicial: abaInicial,
+
+    if (id == null || !mounted || _abrindoDetalhe) return;
+
+    _abrindoDetalhe = true;
+
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => TelaDetalheEvento(
+            eventsController: _controller,
+            eventoId: id,
+            eventoInicial: evento,
+            abaInicial: abaInicial,
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      _abrindoDetalhe = false;
+    }
   }
 
   Future<void> _criarEventoNoDia(DateTime dia) async {
@@ -162,6 +188,203 @@ class TelaCalendarioState extends State<TelaCalendario> {
     if (criado != null && mounted) {
       selecionarDia(criado.inicioEm ?? dia);
     }
+  }
+
+  bool _eventoMultiDia(Evento evento) {
+    final inicio = evento.inicioEm;
+    final fim = evento.fimEm;
+
+    if (inicio == null || fim == null) return false;
+
+    final a = inicio.toLocal();
+    final b = fim.toLocal();
+
+    return DateTime(a.year, a.month, a.day) != DateTime(b.year, b.month, b.day);
+  }
+
+  DateTime _normalizarDia(DateTime data) {
+    return DateTime(data.year, data.month, data.day);
+  }
+
+  Map<Evento, int> _calcularLinhasEventos() {
+    final eventos = _eventosPorDia.values
+        .expand((lista) => lista)
+        .toSet()
+        .where(_eventoMultiDia)
+        .toList();
+
+    eventos.sort((a, b) {
+      final inicio = a.inicioEm!.compareTo(b.inicioEm!);
+      if (inicio != 0) return inicio;
+      return a.titulo.compareTo(b.titulo);
+    });
+
+    final linhas = <Evento, int>{};
+    final ocupacao = <DateTime>[];
+
+    for (final evento in eventos) {
+      final inicio = _normalizarDia(evento.inicioEm!.toLocal());
+      final fim = _normalizarDia(evento.fimEm!.toLocal());
+
+      var linha = 0;
+
+      while (linha < ocupacao.length && !ocupacao[linha].isBefore(inicio)) {
+        linha++;
+      }
+
+      if (linha == ocupacao.length) {
+        ocupacao.add(fim);
+      } else {
+        ocupacao[linha] = fim;
+      }
+
+      linhas[evento] = linha;
+    }
+
+    return linhas;
+  }
+
+  Widget _marcadoresCalendario(
+    BuildContext context,
+    DateTime dia,
+    List<Evento> eventos,
+    Map<Evento, int> linhas,
+  ) {
+    final theme = Theme.of(context);
+    final data = _normalizarDia(dia);
+    final eventosUnicos = eventos
+        .where((evento) => !_eventoMultiDia(evento))
+        .toList();
+
+    final barras = eventos.where(_eventoMultiDia).toList();
+
+    const maxLinhas = 3;
+
+    final ocultos = barras.where((evento) {
+      return (linhas[evento] ?? 0) >= maxLinhas;
+    }).length;
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 1,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var linha = 0; linha < maxLinhas; linha++)
+            SizedBox(
+              height: 6,
+              child: Stack(
+                children: [
+                  for (final evento in barras)
+                    if (linhas[evento] == linha)
+                      Positioned.fill(
+                        top: 1,
+                        bottom: 1,
+                        child: _barraEvento(evento, data, theme),
+                      ),
+                ],
+              ),
+            ),
+          if (eventosUnicos.isNotEmpty || ocultos > 0)
+            SizedBox(
+              height: 12,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final evento in eventosUnicos.take(3))
+                    Container(
+                      width: 5,
+                      height: 5,
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      decoration: BoxDecoration(
+                        color: paletaCategoria(
+                          theme.colorScheme,
+                          evento.local?.categoria,
+                        ).frente,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  if (ocultos > 0 || eventosUnicos.length > 3)
+                    Text(
+                      '+${ocultos + (eventosUnicos.length > 3 ? eventosUnicos.length - 3 : 0)}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Color _corEventoCalendario(Evento evento) {
+    const cores = <Color>[
+      Color(0xFF67508B),
+      Color(0xFF1976D2),
+      Color(0xFFE67E22),
+      Color(0xFF00897B),
+      Color(0xFFD81B60),
+      Color(0xFF689F38),
+      Color(0xFF795548),
+      Color(0xFF3949AB),
+    ];
+
+    final linhas = _calcularLinhasEventos();
+    final linha = linhas[evento];
+
+    if (linha != null) {
+      return cores[linha % cores.length];
+    }
+
+    final identificador = evento.id?.toString() ?? evento.titulo;
+
+    var indice = 0;
+
+    for (final caractere in identificador.codeUnits) {
+      indice = (indice * 31 + caractere) % cores.length;
+    }
+
+    return cores[indice];
+  }
+
+  Widget _barraEvento(Evento evento, DateTime dia, ThemeData theme) {
+    final inicio = _normalizarDia(evento.inicioEm!.toLocal());
+    final fim = _normalizarDia(evento.fimEm!.toLocal());
+
+    final primeiroDia = isSameDay(dia, inicio);
+    final ultimoDia = isSameDay(dia, fim);
+
+    final inicioSemana = dia.weekday == DateTime.sunday;
+    final fimSemana = dia.weekday == DateTime.saturday;
+
+    final inicioMes = dia.day == 1;
+    final fimMes =
+        DateTime(dia.year, dia.month, dia.day + 1).month != dia.month;
+
+    final arredondarInicio = primeiroDia || inicioSemana || inicioMes;
+
+    final arredondarFim = ultimoDia || fimSemana || fimMes;
+
+    return Tooltip(
+      message: evento.titulo,
+      child: Container(
+        margin: EdgeInsets.only(
+          left: arredondarInicio ? 2 : 0,
+          right: arredondarFim ? 2 : 0,
+        ),
+        decoration: BoxDecoration(
+          color: _corEventoCalendario(evento),
+          borderRadius: BorderRadius.horizontal(
+            left: Radius.circular(arredondarInicio ? 4 : 0),
+            right: Radius.circular(arredondarFim ? 4 : 0),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _rascunhos(ThemeData theme) {
@@ -265,6 +488,7 @@ class TelaCalendarioState extends State<TelaCalendario> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final linhasEventos = _calcularLinhasEventos();
 
     return Column(
       children: [
@@ -408,9 +632,28 @@ class TelaCalendarioState extends State<TelaCalendario> {
                                   );
                                   return _eventosPorDia[dia] ?? [];
                                 },
+                                calendarBuilders: CalendarBuilders<Evento>(
+                                  markerBuilder: (context, day, eventos) {
+                                    if (eventos.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+
+                                    return _marcadoresCalendario(
+                                      context,
+                                      day,
+                                      eventos,
+                                      linhasEventos,
+                                    );
+                                  },
+                                ),
                                 calendarStyle: CalendarStyle(
                                   outsideDaysVisible: false,
-                                  cellMargin: const EdgeInsets.all(4),
+                                  cellMargin: const EdgeInsets.fromLTRB(
+                                    4,
+                                    2,
+                                    4,
+                                    32,
+                                  ),
                                   defaultTextStyle: theme.textTheme.bodyMedium!,
                                   weekendTextStyle: theme.textTheme.bodyMedium!,
                                   todayDecoration: BoxDecoration(
@@ -441,13 +684,7 @@ class TelaCalendarioState extends State<TelaCalendario> {
                                   markerSize: 5,
                                   markersAlignment: Alignment.bottomCenter,
                                 ),
-                                onDaySelected: (selectedDay, focusedDay) {
-                                  setState(() {
-                                    _selectedDay = selectedDay;
-                                    _focusedDay = focusedDay;
-                                    _atualizarEventosDoDia();
-                                  });
-                                },
+                                onDaySelected: _selecionarDiaCalendario,
                                 onDayLongPressed: (day, focusedDay) {
                                   setState(() {
                                     _selectedDay = day;
@@ -459,7 +696,7 @@ class TelaCalendarioState extends State<TelaCalendario> {
                                 onPageChanged: (focusedDay) {
                                   _focusedDay = focusedDay;
                                 },
-                                rowHeight: 54,
+                                rowHeight: 80,
                               ),
                             ),
                           ],
@@ -481,6 +718,18 @@ class TelaCalendarioState extends State<TelaCalendario> {
                         8,
                   ),
                 ),
+                if (_eventosDoDia.length > 1)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: Text(
+                        'Selecione um evento para ver os detalhes.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
                 if (_eventosDoDia.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
