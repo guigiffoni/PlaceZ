@@ -104,21 +104,14 @@ class TelaCalendarioState extends State<TelaCalendario> {
     });
   }
 
-  Future<void> _selecionarDiaCalendario(
-    DateTime selectedDay,
-    DateTime focusedDay,
-  ) async {
-    if (!mounted || _abrindoDetalhe) return;
+  void _selecionarDiaCalendario(DateTime selectedDay, DateTime focusedDay) {
+    if (!mounted) return;
 
     setState(() {
       _selectedDay = selectedDay;
       _focusedDay = focusedDay;
       _atualizarEventosDoDia();
     });
-
-    if (_eventosDoDia.length == 1) {
-      await _abrirDetalhe(_eventosDoDia.first);
-    }
   }
 
   String _formatarDiaLongo(DateTime data) {
@@ -258,63 +251,85 @@ class TelaCalendarioState extends State<TelaCalendario> {
 
     final barras = eventos.where(_eventoMultiDia).toList();
 
-    const maxLinhas = 3;
+    const maxLinhas = 2;
 
     final ocultos = barras.where((evento) {
       return (linhas[evento] ?? 0) >= maxLinhas;
     }).length;
 
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 1,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var linha = 0; linha < maxLinhas; linha++)
-            SizedBox(
-              height: 6,
-              child: Stack(
-                children: [
-                  for (final evento in barras)
-                    if (linhas[evento] == linha)
-                      Positioned.fill(
-                        top: 1,
-                        bottom: 1,
-                        child: _barraEvento(evento, data, theme),
-                      ),
-                ],
+    final selecionado = isSameDay(dia, _selectedDay);
+    final hoje = isSameDay(dia, DateTime.now());
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (!selecionado && !hoje)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                margin: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.2),
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
-          if (eventosUnicos.isNotEmpty || ocultos > 0)
-            SizedBox(
-              height: 12,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (final evento in eventosUnicos.take(3))
-                    Container(
-                      width: 5,
-                      height: 5,
-                      margin: const EdgeInsets.symmetric(horizontal: 1),
-                      decoration: BoxDecoration(
-                        color: _corEventoCalendario(evento),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  if (ocultos > 0 || eventosUnicos.length > 3)
-                    Text(
-                      '+${ocultos + (eventosUnicos.length > 3 ? eventosUnicos.length - 3 : 0)}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+          ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 1,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var linha = 0; linha < maxLinhas; linha++)
+                SizedBox(
+                  height: 6,
+                  child: Stack(
+                    children: [
+                      for (final evento in barras)
+                        if (linhas[evento] == linha)
+                          Positioned.fill(
+                            top: 1,
+                            bottom: 1,
+                            child: _barraEvento(evento, data, theme),
+                          ),
+                    ],
+                  ),
+                ),
+              if (eventosUnicos.isNotEmpty || ocultos > 0)
+                SizedBox(
+                  height: 12,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final evento in eventosUnicos.take(3))
+                        Container(
+                          width: 7,
+                          height: 7,
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          decoration: BoxDecoration(
+                            color: _corEventoCalendario(evento),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      if (ocultos > 0 || eventosUnicos.length > 3)
+                        Text(
+                          '+${ocultos + (eventosUnicos.length > 3 ? eventosUnicos.length - 3 : 0)}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -698,6 +713,33 @@ class TelaCalendarioState extends State<TelaCalendario> {
                                       linhasEventos,
                                     );
                                   },
+                                  defaultBuilder: (context, day, focusedDay) {
+                                    final dia = _normalizarDia(day);
+                                    final temEvento =
+                                        (_eventosPorDia[dia] ?? []).isNotEmpty;
+
+                                    return AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 250,
+                                      ),
+                                      margin: const EdgeInsets.fromLTRB(
+                                        4,
+                                        2,
+                                        4,
+                                        24,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        '${day.day}',
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              fontWeight: temEvento
+                                                  ? FontWeight.w800
+                                                  : null,
+                                            ),
+                                      ),
+                                    );
+                                  },
                                 ),
                                 calendarStyle: CalendarStyle(
                                   outsideDaysVisible: false,
@@ -705,7 +747,7 @@ class TelaCalendarioState extends State<TelaCalendario> {
                                     4,
                                     2,
                                     4,
-                                    32,
+                                    24,
                                   ),
                                   defaultTextStyle: theme.textTheme.bodyMedium!,
                                   weekendTextStyle: theme.textTheme.bodyMedium!,
@@ -749,7 +791,7 @@ class TelaCalendarioState extends State<TelaCalendario> {
                                 onPageChanged: (focusedDay) {
                                   _focusedDay = focusedDay;
                                 },
-                                rowHeight: 80,
+                                rowHeight: 64,
                               ),
                             ),
                           ],
