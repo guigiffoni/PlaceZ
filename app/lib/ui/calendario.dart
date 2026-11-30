@@ -5,7 +5,6 @@ import 'package:table_calendar/table_calendar.dart';
 import '../core/events/events_controller.dart';
 import '../data/models/evento.dart';
 import '../tema.dart';
-import 'cores_categoria.dart';
 import 'telas/cadastro.dart';
 import 'telas/evento_detalhe.dart';
 import 'telas/login.dart';
@@ -75,6 +74,7 @@ class TelaCalendarioState extends State<TelaCalendario> {
 
     void aplicar() {
       _eventosPorDia = agrupados;
+      _calcularCoresEventos();
       _atualizarEventosDoDia();
     }
 
@@ -298,10 +298,7 @@ class TelaCalendarioState extends State<TelaCalendario> {
                       height: 5,
                       margin: const EdgeInsets.symmetric(horizontal: 1),
                       decoration: BoxDecoration(
-                        color: paletaCategoria(
-                          theme.colorScheme,
-                          evento.local?.categoria,
-                        ).frente,
+                        color: _corEventoCalendario(evento),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -321,7 +318,9 @@ class TelaCalendarioState extends State<TelaCalendario> {
     );
   }
 
-  Color _corEventoCalendario(Evento evento) {
+  Map<Evento, Color> _coresEventos = {};
+
+  void _calcularCoresEventos() {
     const cores = <Color>[
       Color(0xFF67508B),
       Color(0xFF1976D2),
@@ -331,24 +330,78 @@ class TelaCalendarioState extends State<TelaCalendario> {
       Color(0xFF689F38),
       Color(0xFF795548),
       Color(0xFF3949AB),
+      Color(0xFF0097A7),
+      Color(0xFFC62828),
+      Color(0xFF827717),
+      Color(0xFFAD1457),
     ];
 
-    final linhas = _calcularLinhasEventos();
-    final linha = linhas[evento];
+    final eventos = _eventosPorDia.values
+        .expand((lista) => lista)
+        .toSet()
+        .toList();
 
-    if (linha != null) {
-      return cores[linha % cores.length];
+    eventos.sort((a, b) {
+      final inicio = a.inicioEm!.compareTo(b.inicioEm!);
+      if (inicio != 0) return inicio;
+
+      final titulo = a.titulo.compareTo(b.titulo);
+      if (titulo != 0) return titulo;
+
+      return (a.id ?? 0).compareTo(b.id ?? 0);
+    });
+
+    final resultado = <Evento, Color>{};
+    final ocupacao = <Color, DateTime>{};
+
+    Color? anterior;
+    var cursor = 0;
+
+    for (final evento in eventos) {
+      final inicio = _normalizarDia(evento.inicioEm!.toLocal());
+      final fim = _normalizarDia((evento.fimEm ?? evento.inicioEm!).toLocal());
+
+      Color? escolhida;
+
+      for (var i = 0; i < cores.length; i++) {
+        final candidata = cores[(cursor + i) % cores.length];
+        final ocupadoAte = ocupacao[candidata];
+
+        if (candidata != anterior &&
+            (ocupadoAte == null || ocupadoAte.isBefore(inicio))) {
+          escolhida = candidata;
+          break;
+        }
+      }
+
+      if (escolhida == null) {
+        var matiz = (resultado.length * 137.508) % 360;
+
+        do {
+          escolhida = HSLColor.fromAHSL(1, matiz, 0.75, 0.45).toColor();
+
+          matiz = (matiz + 29) % 360;
+        } while (escolhida == anterior ||
+            (ocupacao[escolhida] != null &&
+                !ocupacao[escolhida]!.isBefore(inicio)));
+      }
+
+      final cor = escolhida;
+      resultado[evento] = cor;
+      ocupacao[cor] = fim;
+      anterior = cor;
+
+      final indice = cores.indexOf(cor);
+      cursor = indice >= 0
+          ? (indice + 1) % cores.length
+          : (cursor + 1) % cores.length;
     }
 
-    final identificador = evento.id?.toString() ?? evento.titulo;
+    _coresEventos = resultado;
+  }
 
-    var indice = 0;
-
-    for (final caractere in identificador.codeUnits) {
-      indice = (indice * 31 + caractere) % cores.length;
-    }
-
-    return cores[indice];
+  Color _corEventoCalendario(Evento evento) {
+    return _coresEventos[evento] ?? const Color(0xFF67508B);
   }
 
   Widget _barraEvento(Evento evento, DateTime dia, ThemeData theme) {
