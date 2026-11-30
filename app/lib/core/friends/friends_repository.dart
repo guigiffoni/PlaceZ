@@ -1,4 +1,5 @@
 import '../network/api_client.dart';
+import '../network/cliente_compartilhado.dart';
 import '../network/api_exception.dart';
 import '../../data/models/amizade.dart';
 
@@ -14,14 +15,14 @@ class ResultadoBuscaPagina {
   });
 }
 
-class FriendsRepository {
+class FriendsRepository with ClienteCompartilhado {
   final Future<String?> Function()? tokenProvider;
   final Future<void> Function()? onUnauthorized;
 
   FriendsRepository({this.tokenProvider, this.onUnauthorized});
 
   Future<ApiClient> _criarCliente() {
-    return ApiClient.create(
+    return criarClienteCompartilhado(
       tokenProvider: tokenProvider,
       onUnauthorized: onUnauthorized,
     );

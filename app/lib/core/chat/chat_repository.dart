@@ -1,16 +1,17 @@
 import '../../data/models/conversa.dart';
 import '../../data/models/grupo.dart';
 import '../network/api_client.dart';
+import '../network/cliente_compartilhado.dart';
 import '../network/api_exception.dart';
 
-class ChatRepository {
+class ChatRepository with ClienteCompartilhado {
   final Future<String?> Function()? tokenProvider;
   final Future<void> Function()? onUnauthorized;
 
   ChatRepository({this.tokenProvider, this.onUnauthorized});
 
   Future<ApiClient> _criarCliente() {
-    return ApiClient.create(
+    return criarClienteCompartilhado(
       tokenProvider: tokenProvider,
       onUnauthorized: onUnauthorized,
     );

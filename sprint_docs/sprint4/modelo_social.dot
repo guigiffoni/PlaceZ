@@ -1,0 +1,25 @@
+digraph ModeloSocial {
+  graph [rankdir=LR, bgcolor="white", pad=0.2, nodesep=0.30, ranksep=0.55,
+         fontname="Helvetica"];
+  node [shape=box, style="rounded", fontname="Helvetica", fontsize=9,
+        margin="0.10,0.06"];
+  edge [fontname="Helvetica", fontsize=8, arrowhead=none];
+
+  usuario [label="usuario\nid, nome, username"];
+  amizade [label="amizade\nsolicitante, destinatario, status"];
+  grupo [label="grupo\nid, nome, criador"];
+  membro [label="grupo_membro\ngrupo, usuario, papel"];
+  evento [label="evento\nid, titulo, inicio, status"];
+  convidado [label="convidado_evento\nevento, usuario, rsvp"];
+  local [label="local\nid, nome, catalogo_id"];
+  catalogo [label="catalogo_lugar\nid, nome, categoria, preco"];
+
+  usuario -> amizade;
+  usuario -> membro;
+  grupo -> membro;
+  usuario -> evento [label="cria"];
+  evento -> convidado;
+  usuario -> convidado;
+  evento -> local;
+  local -> catalogo;
+}

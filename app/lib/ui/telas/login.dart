@@ -115,8 +115,7 @@ class _TelaLoginState extends State<TelaLogin> {
             'Verifique a instalação do backend.';
       case 'REDE':
       case 'TIMEOUT':
-        return '${erro.message} '
-            'Se estiver testando sem servidor, use o modo Mock.';
+        return '${erro.message} Verifique se o servidor está no ar.';
     }
     return erro.message;
   }

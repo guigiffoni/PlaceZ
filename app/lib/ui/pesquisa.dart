@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../core/auth/auth_controller.dart';
-import '../core/events/local_catalog.dart';
+import '../core/formato.dart';
 import '../core/locations/fotos_lugar.dart';
 import '../core/locations/locations_repository.dart';
 import '../data/models/local.dart';
 import '../tema.dart';
 import 'cores_categoria.dart';
 import 'telas/localizacao_aproximada.dart';
+import 'telas/login.dart';
 import 'telas/lugar_detalhe.dart';
 import 'widgets/avaliacao_estrelas.dart';
+import 'widgets/barra_filtros_catalogo.dart';
 import 'widgets/campo_busca.dart';
 import 'widgets/placez_componentes.dart';
 
@@ -35,6 +37,41 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
   late Future<List<Local>> _futuro;
   String _termoBusca = '';
 
+  String? _categoria;
+  String? _comida;
+  int? _preco;
+  String? _restricao;
+
+  static const List<String> _categorias = [
+    'Restaurante',
+    'Café',
+    'Mercado',
+    'Parque',
+    'Praça',
+    'Museu',
+    'Teatro',
+    'Centro Cultural',
+    'Shopping',
+    'Feira',
+    'Mirante',
+    'Estádio',
+  ];
+
+  static const List<String> _comidas = [
+    'Mineira',
+    'Variada',
+    'Comida de rua',
+    'Hambúrguer',
+    'Café',
+  ];
+
+  static const List<String> _restricoes = [
+    'Vegetariano',
+    'Vegano',
+    'Sem glúten',
+    'Sem lactose',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -49,10 +86,15 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
         tokenProvider: () async => auth.sessao?.token,
         onUnauthorized: auth.tratarNaoAutorizado,
       );
-      _futuro = _repositorio!.listarCatalogo();
+      _futuro = _repositorio!.listarCatalogo(
+        categoria: _categoria,
+        comida: _comida,
+        preco: _preco,
+        restricao: _restricao,
+      );
     } else {
       _repositorio = null;
-      _futuro = LocalCatalog.carregar();
+      _futuro = Future.value(const <Local>[]);
     }
     if (notificar && mounted) setState(() {});
   }
@@ -76,6 +118,8 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
         local.endereco,
         local.categoria,
         local.cidade,
+        ...local.tiposComida,
+        ...local.restricoes,
       ].whereType<String>().map((valor) => valor.toLowerCase());
       return campos.any((valor) => valor.contains(_termoBusca));
     }).toList();
@@ -112,8 +156,109 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
     }
   }
 
+  bool get _temFiltro =>
+      _categoria != null ||
+      _comida != null ||
+      _preco != null ||
+      _restricao != null;
+
+  Future<_Escolha<T>?> _abrirFiltro<T>({
+    required String titulo,
+    required String descricao,
+    required List<(T, String)> opcoes,
+    required T? selecionado,
+  }) {
+    return showModalBottomSheet<_Escolha<T>>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => _SheetFiltro<T>(
+        titulo: titulo,
+        descricao: descricao,
+        opcoes: opcoes,
+        selecionado: selecionado,
+      ),
+    );
+  }
+
+  Future<void> _escolherCategoria() async {
+    final escolha = await _abrirFiltro<String>(
+      titulo: 'Tipo de lugar',
+      descricao: 'Mostre apenas uma categoria do catálogo.',
+      opcoes: [for (final categoria in _categorias) (categoria, categoria)],
+      selecionado: _categoria,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _categoria = escolha.valor);
+    _carregarCatalogo(notificar: true);
+  }
+
+  Future<void> _escolherComida() async {
+    final escolha = await _abrirFiltro<String>(
+      titulo: 'Tipo de comida',
+      descricao: 'Filtre lugares que servem esse tipo de comida.',
+      opcoes: [for (final comida in _comidas) (comida, comida)],
+      selecionado: _comida,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _comida = escolha.valor);
+    _carregarCatalogo(notificar: true);
+  }
+
+  Future<void> _escolherPreco() async {
+    final escolha = await _abrirFiltro<int>(
+      titulo: 'Faixa de preço',
+      descricao: 'O filtro usa o teto da faixa de preço de cada lugar.',
+      opcoes: faixasPrecoCatalogo,
+      selecionado: _preco,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _preco = escolha.valor);
+    _carregarCatalogo(notificar: true);
+  }
+
+  Future<void> _escolherRestricao() async {
+    final escolha = await _abrirFiltro<String>(
+      titulo: 'Restrição alimentar',
+      descricao: 'Mostre lugares com opções para essa restrição.',
+      opcoes: [for (final restricao in _restricoes) (restricao, restricao)],
+      selecionado: _restricao,
+    );
+    if (escolha == null || !mounted) return;
+    setState(() => _restricao = escolha.valor);
+    _carregarCatalogo(notificar: true);
+  }
+
+  void _limparFiltros() {
+    setState(() {
+      _categoria = null;
+      _comida = null;
+      _preco = null;
+      _restricao = null;
+    });
+    _carregarCatalogo(notificar: true);
+  }
+
+  Future<void> _entrar() async {
+    final autenticou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => TelaLogin(
+          authController: widget.authController,
+          motivo: 'Entre para buscar no catálogo de lugares.',
+        ),
+      ),
+    );
+    if (autenticou == true && mounted) {
+      _carregarCatalogo(notificar: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!widget.authController.autenticado) {
+      return _SemSessao(onEntrar: _entrar);
+    }
+
     return Column(
       children: [
         if (widget.modoSelecao)
@@ -136,6 +281,21 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
             onClear: _onBusca,
           ),
         ),
+        if (widget.authController.autenticado)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: BarraFiltrosCatalogo(
+              categoria: _categoria,
+              comida: _comida,
+              preco: _preco,
+              restricao: _restricao,
+              onTipo: _escolherCategoria,
+              onComida: _escolherComida,
+              onPreco: _escolherPreco,
+              onRestricao: _escolherRestricao,
+              onLimpar: _limparFiltros,
+            ),
+          ),
         Expanded(
           child: FutureBuilder<List<Local>>(
             future: _futuro,
@@ -174,8 +334,18 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
                       child: _SemLocalizacao(onDefinir: _definirLocalizacao),
                     ),
                   if (locais.isEmpty)
-                    const Expanded(
-                      child: Center(child: Text('Nenhum lugar encontrado.')),
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(PlacezTokens.espXl),
+                          child: Text(
+                            _termoBusca.isNotEmpty || _temFiltro
+                                ? 'Nenhum lugar encontrado com esses filtros.'
+                                : 'Nenhum lugar encontrado.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
                     )
                   else
                     Expanded(
@@ -198,6 +368,91 @@ class _TelaPesquisaState extends State<TelaPesquisa> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Escolha<T> {
+  final T? valor;
+
+  const _Escolha(this.valor);
+}
+
+class _SheetFiltro<T> extends StatelessWidget {
+  final String titulo;
+  final String descricao;
+  final List<(T, String)> opcoes;
+  final T? selecionado;
+
+  const _SheetFiltro({
+    required this.titulo,
+    required this.descricao,
+    required this.opcoes,
+    required this.selecionado,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    descricao,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(bottom: 8),
+                children: [
+                  _opcao(context, null, 'Todos'),
+                  for (final (valor, rotulo) in opcoes)
+                    _opcao(context, valor, rotulo),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _opcao(BuildContext context, T? valor, String rotulo) {
+    final theme = Theme.of(context);
+    final ativo = valor == selecionado;
+
+    return ListTile(
+      title: Text(rotulo),
+      selected: ativo,
+      trailing: ativo
+          ? Icon(Icons.check, color: theme.colorScheme.primary)
+          : null,
+      onTap: () => Navigator.of(context).pop(_Escolha<T>(valor)),
     );
   }
 }
@@ -370,6 +625,44 @@ class LugarPesquisa extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SemSessao extends StatelessWidget {
+  final VoidCallback onEntrar;
+
+  const _SemSessao({required this.onEntrar});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(PlacezTokens.espXl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              size: 40,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: PlacezTokens.espMd),
+            Text(
+              'Entre para buscar no catálogo de lugares.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: PlacezTokens.espLg),
+            FilledButton.icon(
+              onPressed: onEntrar,
+              icon: const Icon(Icons.login),
+              label: const Text('Entrar'),
+            ),
+          ],
         ),
       ),
     );

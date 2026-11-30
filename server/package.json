@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "check": "node --check src/index.js && node --check src/config.js && node --check src/db.js && node --check src/security.js && node --check src/routes/auth.js && node --check src/routes/locations.js && node --check src/routes/friends.js && node --check src/routes/events.js && node --check src/routes/chat.js"
+    "check": "node --check src/index.js && node --check src/config.js && node --check src/db.js && node --check src/security.js && node --check src/services/comum.js && node --check src/services/usuarios.js && node --check src/services/eventos.js && node --check src/services/chat.js && node --check src/routes/auth.js && node --check src/routes/locations.js && node --check src/routes/friends.js && node --check src/routes/events.js && node --check src/routes/chat.js && node --check test/eventos.test.js && node --check test/api.test.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"

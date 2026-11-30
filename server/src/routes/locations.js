@@ -80,6 +80,36 @@ function calcularAvaliacao(linha) {
   };
 }
 
+function separarTags(valor) {
+  if (!valor) return [];
+  return String(valor)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function nivelPrecoDe(faixaPreco) {
+  if (!faixaPreco) return null;
+  const texto = String(faixaPreco).toLowerCase();
+  if (texto.includes('grátis') || texto.includes('gratis')) return 0;
+
+  const numeros = texto.match(/\d+/g);
+  if (!numeros || numeros.length === 0) return null;
+
+  const maior = Math.max(...numeros.map(Number));
+  if (maior <= 30) return 1;
+  if (maior <= 80) return 2;
+  return 3;
+}
+
+function textoNormalizado(valor) {
+  return String(valor || '').trim().toLowerCase();
+}
+
+function combinaTag(tags, procurada) {
+  return tags.some((tag) => textoNormalizado(tag) === procurada);
+}
+
 function catalogoDaLinha(linha, coordenadas) {
   const avaliacao = calcularAvaliacao(linha);
   const latitude = Number(linha.LATITUDE);
@@ -89,6 +119,9 @@ function catalogoDaLinha(linha, coordenadas) {
     ...localDaLinha(linha),
     descricao: linha.DESCRICAO || null,
     faixaPreco: linha.FAIXA_PRECO || null,
+    nivelPreco: nivelPrecoDe(linha.FAIXA_PRECO),
+    tiposComida: separarTags(linha.TIPOS_COMIDA),
+    restricoes: separarTags(linha.RESTRICOES),
     avaliacaoMedia: avaliacao.media,
     avaliacaoTotal: avaliacao.total,
     distanciaMetros: coordenadas
@@ -226,16 +259,60 @@ router.get('/regioes', async (req, res) => {
   }
 });
 
-// GET /locais/catalogo?q=
+// GET /locais/catalogo?q=&categoria=&comida=&preco=&restricao=
 router.get('/locais/catalogo', async (req, res) => {
   const eu = req.usuario.ID;
-  const termo = String(req.query.q || '').trim().toLowerCase();
-  const filtro = termo
-    ? `WHERE LOWER(l.nome) LIKE :termo
+  const termo = textoNormalizado(req.query.q);
+  const categoria = textoNormalizado(req.query.categoria);
+  const comida = textoNormalizado(req.query.comida);
+  const restricao = textoNormalizado(req.query.restricao);
+  const precoBruto = req.query.preco;
+
+  let preco = null;
+  if (precoBruto !== undefined && precoBruto !== '') {
+    preco = Number(precoBruto);
+    if (!Number.isInteger(preco) || preco < 0 || preco > 3) {
+      return validacao(res, [
+        {
+          field: 'preco',
+          message: 'Use uma faixa de preço entre 0 (grátis) e 3 (acima de R$ 80).',
+        },
+      ]);
+    }
+  }
+
+  const condicoes = [];
+  const binds = {};
+  if (termo) {
+    condicoes.push(`(LOWER(l.nome) LIKE :termo
           OR LOWER(COALESCE(l.endereco, '')) LIKE :termo
           OR LOWER(COALESCE(l.categoria, '')) LIKE :termo
-          OR LOWER(l.cidade) LIKE :termo`
-    : '';
+          OR LOWER(l.cidade) LIKE :termo)`);
+    binds.termo = `%${termo}%`;
+  }
+  if (categoria) {
+    condicoes.push('LOWER(l.categoria) = :categoria');
+    binds.categoria = categoria;
+  }
+  if (comida) {
+    condicoes.push(
+      `INSTR(
+         ',' || REPLACE(LOWER(l.tipos_comida), ' ', '') || ',',
+         ',' || REPLACE(:comida, ' ', '') || ','
+       ) > 0`,
+    );
+    binds.comida = comida;
+  }
+  if (restricao) {
+    condicoes.push(
+      `INSTR(
+         ',' || REPLACE(LOWER(l.restricoes), ' ', '') || ',',
+         ',' || REPLACE(:restricao, ' ', '') || ','
+       ) > 0`,
+    );
+    binds.restricao = restricao;
+  }
+  const filtro = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
 
   try {
     const resposta = await db.comConexao(async (conexao) => {
@@ -243,6 +320,7 @@ router.get('/locais/catalogo', async (req, res) => {
       const resultado = await conexao.execute(
         `SELECT l.id, l.nome, l.endereco, l.categoria, l.cidade,
                 l.latitude, l.longitude, l.descricao, l.faixa_preco,
+                l.tipos_comida, l.restricoes,
                 l.avaliacao_media, l.avaliacao_total,
                 (SELECT COUNT(*)
                    FROM catalogo_lugar_avaliacao a
@@ -256,12 +334,18 @@ router.get('/locais/catalogo', async (req, res) => {
            ${filtro}
           ORDER BY l.nome
           FETCH FIRST 100 ROWS ONLY`,
-        termo ? { termo: `%${termo}%` } : {},
+        binds,
       );
 
-      const locais = (resultado.rows || []).map((linha) =>
+      let locais = (resultado.rows || []).map((linha) =>
         catalogoDaLinha(linha, coordenadas),
       );
+
+      // O preço continua derivado de faixa_preco no app/servidor; filtros de
+      // categoria, comida e restrição já foram aplicados no SQL.
+      if (preco !== null) {
+        locais = locais.filter((local) => local.nivelPreco === preco);
+      }
 
       if (coordenadas) {
         locais.sort(
@@ -314,6 +398,7 @@ router.get('/locais/catalogo/:id', async (req, res) => {
       const lugarRes = await conexao.execute(
         `SELECT l.id, l.nome, l.endereco, l.categoria, l.cidade,
                 l.latitude, l.longitude, l.descricao, l.faixa_preco,
+                l.tipos_comida, l.restricoes,
                 l.avaliacao_media, l.avaliacao_total,
                 (SELECT COUNT(*)
                    FROM catalogo_lugar_avaliacao a

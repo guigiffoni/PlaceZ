@@ -454,7 +454,7 @@ Regras:
 - `rascunho: true` cria o evento com `status = RASCUNHO` e sem datas. O
   rascunho não aparece no calendário; a data é definida pela combinação de
   dias (Fase 5).
-- `local` é um snapshot do catálogo mock ou do mapa/Nominatim. O backend cria
+- `local` é um snapshot do catálogo ou do mapa/Nominatim. O backend cria
   o registro em `local` e associa ao evento.
 - `privado` é `true` por padrão; `permitirMembrosConvidar` é `false`.
 - O criador entra como convidado `CRIADOR`/`VOU`.
@@ -835,7 +835,9 @@ Visível ao criador e aos convidados do evento. Retorna
 ## Locais e localização aproximada (P1)
 
 O catálogo real fica em `catalogo_lugar` e é carregado por
-`sql/seed_catalogo_bh.sql` (região metropolitana de BH).
+`sql/seed_catalogo_bh.sql` (região metropolitana de BH); descrição, preço,
+tipos de comida, restrições e avaliações curadas vêm de
+`sql/seed_catalogo_detalhe.sql`.
 
 A localização do perfil é **aproximada**. O app escolhe um ponto por mapa,
 GPS, busca ou latitude/longitude, faz o reverse geocoding via Nominatim e
@@ -886,12 +888,25 @@ exato. Bairro é obrigatório; cidade é opcional. `origem` aceita `MAPA`, `GPS`
 
 Remove a divulgação. Resposta `200` com `{ "localizacao": null }`.
 
-### `GET /locais/catalogo?q=`
+### `GET /locais/catalogo?q=&categoria=&comida=&preco=&restricao=`
 
-Privado. Busca no catálogo real por nome, endereço, categoria ou cidade.
+Privado. Busca no catálogo real por nome, endereço, categoria ou cidade e
+permite filtrar por categoria, tipo de comida, faixa de preço e restrição
+alimentar. Os filtros são combináveis (E entre eles) e não diferenciam
+maiúsculas de minúsculas.
+
+- `categoria`: categoria do lugar (`Restaurante`, `Café`, `Parque`,
+  `Museu`...).
+- `comida`: tipo de comida (`Mineira`, `Variada`, `Comida de rua`,
+  `Hambúrguer`, `Café`).
+- `preco`: `0` (grátis), `1` (até R$ 30), `2` (R$ 30–80) ou `3`
+  (acima de R$ 80). O nível usa o teto da faixa de preço; valor fora de
+  `0..3` responde `400 VALIDACAO`.
+- `restricao`: `Vegetariano`, `Vegano`, `Sem glúten` ou `Sem lactose`.
+
 Retorna até 100 lugares com coordenadas do estabelecimento (não dos
 usuários), distância em relação à localização aproximada do usuário,
-avaliação média e faixa de preço.
+avaliação média, faixa de preço, tipos de comida e restrições.
 
 - Com localização divulgada: ordena por `distanciaMetros` crescente.
 - Sem localização: `distanciaMetros` é `null`, `temLocalizacao` é `false` e
@@ -911,6 +926,9 @@ avaliação média e faixa de preço.
       "longitude": -43.942,
       "descricao": "Tradicional mercado de BH com bancas de comida mineira...",
       "faixaPreco": "R$ 20–80",
+      "nivelPreco": 2,
+      "tiposComida": ["Mineira", "Variada", "Comida de rua"],
+      "restricoes": ["Vegetariano", "Sem glúten"],
       "avaliacaoMedia": 4.8,
       "avaliacaoTotal": 2450,
       "distanciaMetros": 646
@@ -925,7 +943,9 @@ combina a base curada com as avaliações reais dos usuários.
 ### `GET /locais/catalogo/:id`
 
 Privado. Retorna o detalhe do lugar com `itens`, `avaliacoes` (até 50,
-incluindo comentários editoriais) e `minhaAvaliacao`.
+incluindo comentários editoriais) e `minhaAvaliacao`. O objeto `lugar` inclui
+os mesmos campos do catálogo, como `faixaPreco`, `nivelPreco`, `tiposComida` e
+`restricoes`.
 
 ```json
 {
@@ -1089,24 +1109,3 @@ membro, o grupo e a conversa são removidos. Resposta `204`.
 
 - `PUT /me/fcm-token` `{ "token": "..." }` — registra o token do dispositivo.
 - `DELETE /me/fcm-token` — remove o token no logout.
-
-## Mock do app
-
-Com `api_mode = mock`, o Flutter usa um backend mock stateful em memória e
-persistido em `SharedPreferences`, cobrindo autenticação, amigos, eventos,
-calendário, combinação de dias, conversas 1:1, chat de evento e grupos (Fases
-1–7 + P1 de grupos).
-As rotas ainda não implementadas no mock continuam caindo em
-`assets/mock/api_responses.json`, cujas chaves usam o formato
-`"MÉTODO /caminho"`.
-
-Contas semeadas no mock (senha `123456`):
-
-| Username | Nome |
-|---|---|
-| `mock` | Usuário Mock |
-| `ana` | Ana Souza |
-| `bruno` | Bruno Lima |
-
-Também é possível criar novas contas pelo próprio app; o mock persiste os
-usuários, amizades e bloqueios entre execuções.

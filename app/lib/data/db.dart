@@ -33,8 +33,8 @@ class BancoApp {
         await _criarTabelas(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        // Fase 0: o SQLite é recriado do zero. Não há migração dos
-        // eventos locais da versão 1, pois o Oracle passa a ser a verdade.
+        // O SQLite local é recriado do zero na atualização; o Oracle é a
+        // fonte de verdade dos eventos.
         await _recriar(db);
       },
       onDowngrade: (db, oldVersion, newVersion) async {

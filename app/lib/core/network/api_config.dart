@@ -13,5 +13,4 @@ class ApiConfig {
   }
 
   static const Duration requestTimeout = Duration(seconds: 15);
-  static const String mockAsset = 'assets/mock/api_responses.json';
 }
