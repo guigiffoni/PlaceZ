@@ -1,0 +1,285 @@
+\documentclass[a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{geometry}
+\geometry{top=3cm,bottom=2cm,left=3cm,right=2cm}
+\usepackage{array}
+\usepackage{hyperref}
+
+\hypersetup{
+  hidelinks,
+  pdftitle={PlaceZ -- Proposta de Monetização},
+  pdfauthor={Guilherme Amaral Giffoni; Pedro Henrique Ferreira; Rodrigo Fernandes Moraes},
+  pdfsubject={Proposta de monetização do aplicativo PlaceZ}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large PUC Minas}\\[0.5cm]
+  {\large Desenvolvimento Móvel}\\[2cm]
+  {\Huge\bfseries PlaceZ}\\[1cm]
+  {\Large Proposta de Monetização}\\[2cm]
+  {\large
+    Guilherme Amaral Giffoni\\
+    Pedro Henrique Ferreira\\
+    Rodrigo Fernandes Moraes
+  }\\[2cm]
+  {\large Belo Horizonte}\\[0.25cm]
+  {\large 14 de dezembro de 2026}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\section{Contexto e objetivo}
+
+O PlaceZ é um aplicativo Android para organizar encontros entre amigos. O
+calendário é a tela inicial e concentra eventos, rascunhos de combinação de
+dias e filtros por pessoa. A partir dele, o usuário cria eventos, convida
+amigos, vota em datas, consulta um catálogo de lugares e conversa em chats diretos, de evento e de grupo.
+
+Este documento apresenta uma proposta de monetização compatível com o estágio
+atual do projeto, de caráter acadêmico. O modelo escolhido combina duas fontes
+de receita: publicidade em banner pelo Google AdMob e catálogo patrocinado de
+estabelecimentos locais. A distribuição será feita apenas por APK,
+sem publicação em loja de aplicativos. O tratamento de dados pessoais segue a
+Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018), descrita
+na Seção~\ref{sec:lgpd}.
+
+\section{Modelo de monetização}
+
+\subsection{Publicidade em banner (AdMob)}
+
+A primeira fonte de receita é a exibição de banners do Google AdMob em telas de
+consulta. O formato de banner foi escolhido por ser simples de integrar e por
+não interromper fluxos de criação ou conversa.
+
+Os banners serão exibidos, no máximo um por tela, nas seguintes áreas:
+
+\begin{itemize}
+  \item calendário;
+  \item lista de resultados do catálogo;
+  \item lista de conversas e lista de amigos.
+\end{itemize}
+
+Não haverá banners no formulário de criação de evento, na tela de votação de
+datas, no chat aberto, na tela de login nem sobre botões de ação. Durante o
+desenvolvimento serão usados apenas anúncios de teste.
+
+A personalização de anúncios depende de consentimento do usuário, coletado por
+meio do formulário de consentimento do Google (UMP, \emph{User Messaging
+Platform}). O usuário poderá recusar anúncios personalizados e continuar
+utilizando o aplicativo com anúncios não personalizados.
+
+\subsection{Catálogo patrocinado}
+
+A segunda fonte de receita é a venda de destaque no catálogo para
+estabelecimentos. O catálogo atual possui 36 lugares cadastrados, entre
+restaurantes, cafés, parques, museus e espaços culturais, que formam a base
+inicial.
+
+O formato proposto é um card identificado como ``Patrocinado'', exibido em
+seção separada dos resultados orgânicos. O patrocínio não altera a ordenação
+por distância nem a ordenação por avaliação. No máximo dois cards patrocinados
+aparecerão por consulta, escolhidos por cidade ou categoria relacionada à
+busca. O estabelecimento pode incluir uma descrição curta e uma oferta
+(opcional), sem acesso a dados pessoais dos usuários.
+
+\section{Estratégias de comercialização}
+
+\subsection{Público-alvo comercial}
+
+O público comercial são os estabelecimentos já presentes no catálogo, com
+prioridade para bares, restaurantes, cafés e espaços culturais que recebem
+grupos de amigos. O argumento de venda é a exposição para pessoas que estão
+planejando um encontro e decidindo onde ir.
+
+\subsection{Oferta e preço}
+
+A oferta inicial é um card patrocinado no catálogo por um mês. Para reduzir a
+barreira de entrada e obter dados de uso, propõe-se um piloto gratuito de 60
+dias com dois ou três estabelecimentos. Depois do piloto, o valor de referência
+é de R\$~150,00 por mês por estabelecimento, com pagamento mensal por Pix e
+termo simples de parceria.
+
+\subsection{Divulgação e relacionamento}
+
+A prospecção será feita de forma direta, por contato presencial, e-mail ou
+mensagem em redes sociais dos estabelecimentos do catálogo. O material de
+apoio pode ser uma página simples com capturas do aplicativo, descrição do
+público, preço e condições do piloto.
+
+O acompanhamento dos parceiros pode usar métricas simples: número de exibições
+do card patrocinado, quando houver registro no servidor, e quantidade de
+eventos que referenciaram o local no período. Os estabelecimentos recebem
+apenas dados agregados, sem informações pessoais de usuários.
+
+\section{Estimativa de receita}
+\label{sec:receita}
+
+As estimativas abaixo são ilustrativas. No Brasil, o eCPM de banner varia
+bastante; adota-se R\$~2,00 como valor de referência, dentro de uma faixa
+aproximada de R\$~1,00 a R\$~5,00. Considera-se também uma média de três
+exibições de banner por usuário ativo ao dia, durante 30 dias no mês.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{|l|r|r|r|}
+    \hline
+    Cenário & Ativos/dia & Impressões/mês & Receita de banners \\
+    \hline
+    Pequeno & 50 & 4.500 & R\$~9,00 \\
+    Médio & 200 & 18.000 & R\$~36,00 \\
+    Otimista & 1.000 & 90.000 & R\$~180,00 \\
+    \hline
+  \end{tabular}
+  \caption{Estimativa de receita mensal de banners com eCPM de R\$~2,00.}
+  \label{tab:banners}
+\end{table}
+
+A Tabela~\ref{tab:banners} mostra que a publicidade programática tem receita
+pequena para o tamanho esperado do projeto. O banner ajuda a cobrir custos
+simbólicos, mas não sustenta sozinho a operação. A receita principal tende a vir
+do catálogo patrocinado.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{|l|r|r|r|r|}
+    \hline
+    Cenário & Banners & Patrocinadores & Patrocinado & Total \\
+    \hline
+    Pequeno & R\$~9,00 & 1 & R\$~150,00 & R\$~159,00 \\
+    Médio & R\$~36,00 & 2 & R\$~300,00 & R\$~336,00 \\
+    Otimista & R\$~180,00 & 5 & R\$~750,00 & R\$~930,00 \\
+    \hline
+  \end{tabular}
+  \caption{Receita mensal combinada por cenário (valores em reais).}
+  \label{tab:combinada}
+\end{table}
+
+Os patrocinadores da Tabela~\ref{tab:combinada} usam o preço de referência de
+R\$~150,00 mensais. Os cenários são projeções para discussão, não metas
+garantidas.
+
+\newpage
+\section{Conformidade com a LGPD}
+\label{sec:lgpd}
+
+A proposta considera a LGPD desde a definição do modelo. Os princípios de
+finalidade, adequação, necessidade, transparência, segurança e prestação de
+contas orientam as escolhas de coleta, uso e compartilhamento de dados.
+
+\subsection{Papéis e dados tratados}
+
+A equipe do PlaceZ atua como controladora dos dados pessoais. A infraestrutura
+Oracle hospeda o banco de dados; o Google AdMob fornece a publicidade; e o
+OpenStreetMap/Nominatim é usado para geocodificação reversa na localização
+aproximada. Esses terceiros atuam como operadores ou parceiros conforme o
+caso e constam da política de privacidade.
+
+Os dados tratados incluem nome, nome de usuário, senha armazenada apenas como
+hash, foto de perfil opcional, localização aproximada (bairro, cidade e
+coordenada arredondada), eventos, convidados e respostas de presença,
+mensagens, avaliações e dados técnicos de anúncios coletados pelo AdMob, como
+identificadores do dispositivo.
+
+A localização é opcional: o usuário pode usar o aplicativo sem divulgá-la. O
+envio de coordenadas ao Nominatim para obter bairro e cidade depende de ação
+do usuário e é informado na política de privacidade. Anúncios não
+personalizados continuam disponíveis quando o usuário recusa o
+consentimento para personalização.
+
+\subsection{Minimização e transparência}
+
+O aplicativo coleta apenas os dados necessários para o funcionamento das
+funções descritas. A localização é armazenada de forma aproximada, com
+arredondamento da coordenada, sem coordenada exata e sem rastreamento contínuo.
+Senhas são armazenadas com hash bcrypt e tokens de sessão são gravados apenas
+como hash no servidor.
+
+A política de privacidade e os termos de uso devem ficar acessíveis dentro do
+aplicativo e na página de download do APK. O texto deve informar quais dados
+são coletados, as finalidades, as bases legais, os terceiros envolvidos, a
+possibilidade de transferência internacional de dados pelo AdMob e pelo
+Nominatim, o prazo de retenção e o canal de contato. Alterações relevantes
+devem ser comunicadas aos usuários.
+
+\subsection{Compartilhamento, segurança e prestação de contas}
+
+Os dados pessoais não são vendidos. Estabelecimentos patrocinadores recebem
+apenas métricas agregadas, sem identificação de usuários. O compartilhamento
+com terceiros se limita ao necessário para hospedagem, publicidade e
+geocodificação, e deve estar descrito na política de privacidade.
+
+A segurança inclui controle de acesso às credenciais do servidor, uso de HTTPS
+com TLS nas comunicações e registro de responsável pelo canal de privacidade
+(encarregado). A versão atual da API usa HTTP sem TLS, o que não atende ao
+requisito de segurança adequado para dados pessoais reais; enquanto isso, a
+demonstração acadêmica deve usar dados fictícios. A adoção de HTTPS e a
+exclusão de conta são pré-requisitos para qualquer uso com dados reais de
+terceiros.
+
+\newpage
+\section{Riscos e mitigação}
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{|m{5cm}|m{5cm}|m{5cm}|}
+    \hline
+    Risco & Consequência & Mitigação \\
+    \hline
+    Base de usuários pequena & Receita de banners simbólica & Priorizar o
+    patrocínio local e apresentar projeções como cenários \\
+    \hline
+    Políticas do AdMob & Suspensão de anúncios ou da conta & Usar posições
+    permitidas, anúncios de teste, sem incentivo a cliques e com consentimento
+    UMP \\
+    \hline
+    Perda de utilidade ou de confiança & Usuários deixam de usar o catálogo &
+    Manter ranking orgânico, separar e identificar os patrocinados e limitar
+    sua quantidade \\
+    \hline
+    Baixa adesão de estabelecimentos & Piloto sem renovação & Começar com
+    dois ou três parceiros, contato direto e relatório mensal simples \\
+    \hline
+    Distribuição por APK & Instalação manual, atualizações lentas e menor
+    alcance & Link oficial, instruções claras e divulgação em aula e entre
+    parceiros \\
+    \hline
+    Obrigações da LGPD e falhas de segurança & Exposição de dados, incidentes
+    e descumprimento legal & Política de privacidade, consentimento,
+    exclusão de conta, HTTPS antes de dados reais e uso de dados fictícios na
+    demonstração \\
+    \hline
+    Dependência de terceiros & Indisponibilidade de anúncios ou geocodificação
+    & Tratar falhas sem bloquear as funções principais do aplicativo \\
+    \hline
+  \end{tabular}
+  \caption{Riscos principais e ações de mitigação.}
+  \label{tab:riscos}
+\end{table}
+
+\section{Próximos passos}
+
+\begin{enumerate}
+  \item Definir e publicar a política de privacidade, os termos de uso e o canal
+        de contato de privacidade.
+  \item Integrar o banner do AdMob com o formulário de consentimento UMP e
+        anúncios de teste.
+  \item Adicionar a marcação de patrocinado no catálogo, separada dos resultados
+        orgânicos, e um contador simples de exibições.
+  \item Realizar o piloto com dois ou três estabelecimentos e registrar as
+        métricas de acompanhamento.
+\end{enumerate}
+
+\end{document}

@@ -3,3 +3,12 @@ server/node_modules/
 server/.env
 server/*.log
 npm-debug.log*
+
+# LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
